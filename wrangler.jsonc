@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nudge",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  "secrets": { "required": ["BOT_TOKEN", "WEBHOOK_SECRET", "ALLOWED_USER_ID"] },
+  "d1_databases": [
+    // Add "database_id" after running `npx wrangler d1 create nudge`. See README.md.
+    { "binding": "DB", "database_name": "nudge", "migrations_dir": "migrations" }
+  ]
+}

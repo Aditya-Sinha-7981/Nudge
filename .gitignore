@@ -7,3 +7,4 @@ dist/
 coverage/
 *.sql.bak
 !.dev.vars.example
+worker-configuration.d.ts

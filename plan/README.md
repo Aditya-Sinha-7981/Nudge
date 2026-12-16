@@ -1,6 +1,6 @@
 # Nudge plan
 
-**Status: documentation approved. Implementation has not started; each step begins only when you ask for it.**
+**Status: documentation approved. Each step begins only when you ask for it.**
 
 The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is background only. Where it differs, this plan and [the database design](../docs/database.md) take precedence.
 
@@ -8,7 +8,7 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 
 | # | Step | Branch | Result | Status |
 |---|---|---|---|---|
-| 1 | [Foundation](01-foundation.md) | `feat/foundation` | A deployed bot that answers only you | Not started |
+| 1 | [Foundation](01-foundation.md) | `feat/foundation` | A deployed bot that answers only you | Code complete; not deployed |
 | 2 | [Tasks](02-tasks.md) | `feat/task-core`, then `feat/task-telegram` | Guided task creation, projects, editing and history | Not started |
 | 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Not started |
 | 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Not started |

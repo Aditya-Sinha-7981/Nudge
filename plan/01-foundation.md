@@ -29,7 +29,7 @@ To find your user ID, read it from the bot's `getUpdates` response before regist
 
 ## Done when
 
-- [ ] Tests cover a bad secret, a wrong user, a group chat, a valid message and a repeated update.
+- [x] Tests cover a bad secret, a wrong user, a group chat, a valid message and a repeated update.
 - [ ] `/start` gets a reply on both Mac and Android.
 - [ ] A message from another Telegram account gets no reply.
-- [ ] No secret appears in git.
+- [x] No secret appears in git.

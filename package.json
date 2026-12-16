@@ -1,0 +1,21 @@
+{
+  "name": "nudge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "typecheck": "wrangler types --env-file .dev.vars.example && tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 migrations apply nudge --local",
+    "db:migrate:remote": "wrangler d1 migrations apply nudge --remote",
+    "telegram:user-id": "node --env-file=.dev.vars scripts/telegram.mjs user-id",
+    "telegram:set-webhook": "node --env-file=.dev.vars scripts/telegram.mjs set-webhook"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.12.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.174.0"
+  }
+}

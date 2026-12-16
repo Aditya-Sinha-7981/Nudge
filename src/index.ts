@@ -1,0 +1,9 @@
+import { handleWebhook } from "./webhook";
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    if (request.method === "POST" && pathname === "/webhook") return handleWebhook(request, env);
+    return new Response("Not found", { status: 404 });
+  },
+} satisfies ExportedHandler<Env>;

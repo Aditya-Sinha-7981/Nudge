@@ -1,0 +1,10 @@
+# Copy to .dev.vars and fill in. Never commit .dev.vars.
+
+# From @BotFather
+BOT_TOKEN=
+
+# A random value: openssl rand -hex 32
+WEBHOOK_SECRET=
+
+# From: npm run telegram:user-id
+ALLOWED_USER_ID=
