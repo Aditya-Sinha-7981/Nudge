@@ -56,9 +56,9 @@ Until step 4 is merged, reminder times are stored but not sent. The confirmation
 ## Done when
 
 - [x] Core tests run without any Telegram code.
-- [ ] Skipping the project, at either the category or project choice, saves the task to `Inbox`.
-- [ ] Every change writes exactly one correct event, including when it is retried.
-- [ ] Tests cover each creation step, Back, Discard, old buttons, repeated updates and times that expire before Save.
-- [ ] Completed and cancelled tasks remain visible and can be reopened.
+- [x] Skipping the project, at either the category or project choice, saves the task to `Inbox`.
+- [x] Every change writes exactly one correct event, including when it is retried.
+- [x] Tests cover each creation step, Back, Discard, old buttons, repeated updates and times that expire before Save.
+- [x] Completed and cancelled tasks remain visible and can be reopened.
 - [ ] A task created on the phone can be completed from the Mac.
 - [ ] CPU time for the slowest handler is recorded here: ____ ms (limit 10).

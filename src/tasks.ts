@@ -348,7 +348,7 @@ async function unchanged(
   return { changed: false, task };
 }
 
-function findByCreateKey(db: D1Database, createKey: string): Promise<Task | null> {
+export function findByCreateKey(db: D1Database, createKey: string): Promise<Task | null> {
   return db.prepare(`${SELECT_TASK} WHERE t.create_key = ?`).bind(createKey).first<Task>();
 }
 

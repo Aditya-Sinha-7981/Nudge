@@ -72,7 +72,7 @@ describe("messages", () => {
   it("answers /start in the same chat", async () => {
     expect((await post(message())).status).toBe(200);
     expect(telegram.mock.calls[0]?.[0]).toBe("https://api.telegram.org/bottest-token/sendMessage");
-    expect(sent()).toMatchObject({ chat_id: 42, text: expect.stringContaining("Nudge is running") });
+    expect(sent()).toMatchObject({ chat_id: 42, text: expect.stringContaining("/new adds a task") });
   });
 
   it.each(["buy milk", "/startle", undefined])("says that %j was not saved", async (text) => {

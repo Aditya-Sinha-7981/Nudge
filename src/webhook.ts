@@ -1,8 +1,7 @@
+import { handleButton, handleMessage } from "./bot";
+import { Context } from "./context";
 import { Telegram, TelegramError, type TelegramUpdate } from "./telegram";
-import { isProcessed, markProcessed } from "./updates";
-
-const HELP = "Nudge is running.\n\nYou can't create tasks yet. That comes in the next step.";
-const NOT_SAVED = "I didn't save that. You can't create tasks yet.";
+import { isProcessed } from "./updates";
 
 export async function handleWebhook(request: Request, env: Env): Promise<Response> {
   const secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
@@ -36,14 +35,25 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
 }
 
 async function handleUpdate(update: TelegramUpdate, env: Env): Promise<void> {
-  const { message } = update;
-  if (!message || (await isProcessed(env.DB, update.update_id))) return;
+  const telegram = new Telegram(env.BOT_TOKEN);
+  const { message, callback_query: query } = update;
+  const alreadyProcessed = await isProcessed(env.DB, update.update_id);
+  const context = (chatId: number, messageId?: number) =>
+    new Context(env.DB, telegram, chatId, update.update_id, Date.now(), alreadyProcessed, messageId);
 
-  const isStart = message.text?.split(/\s/, 1)[0] === "/start";
-  await new Telegram(env.BOT_TOKEN).sendMessage(message.chat.id, isStart ? HELP : NOT_SAVED);
-
-  // Recorded after the reply, so that a failed reply is tried again.
-  await markProcessed(env.DB, update.update_id, Date.now()).run();
+  if (message) {
+    const ctx = context(message.chat.id);
+    await handleMessage(ctx, message.text);
+    await ctx.markIfNeeded();
+  } else if (query?.message) {
+    const toast = await handleButton(context(query.message.chat.id, query.message.message_id), query.data ?? "");
+    try {
+      await telegram.answerCallbackQuery(query.id, toast ?? undefined);
+    } catch (error) {
+      // This only stops the button's loading animation. The work is done, so don't repeat it.
+      if (!(error instanceof TelegramError)) throw error;
+    }
+  }
 }
 
 function isAllowed(update: TelegramUpdate, allowedUserId: string): boolean {

@@ -35,6 +35,8 @@ export class TelegramError extends Error {
     /** HTTP status, or undefined when no usable response arrived. */
     readonly status?: number,
     readonly retryAfterSeconds?: number,
+    /** An edit that would leave the message exactly as it is. */
+    readonly notModified = false,
   ) {
     super(`Telegram ${method} failed (${status ?? "no response"})`);
     this.name = "TelegramError";
@@ -48,6 +50,7 @@ export class TelegramError extends Error {
 
 interface ApiResponse<T> {
   ok: boolean;
+  description?: string;
   result?: T;
   parameters?: { retry_after?: number };
 }
@@ -95,7 +98,8 @@ export class Telegram {
       throw new TelegramError(method, status);
     }
     if (!body.ok) {
-      throw new TelegramError(method, status, body.parameters?.retry_after);
+      const notModified = body.description?.includes("message is not modified");
+      throw new TelegramError(method, status, body.parameters?.retry_after, notModified);
     }
     return body.result as T;
   }

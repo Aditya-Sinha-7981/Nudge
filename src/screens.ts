@@ -1,0 +1,188 @@
+import type { Context, Screen } from "./context";
+import { listCategories, listProjects, getProject } from "./projects";
+import { type Priority, type Task, type TaskView, listTasks } from "./tasks";
+import type { Button } from "./telegram";
+import { formatDate, formatDateTime, istDate } from "./time";
+
+/** Remove in step 4, once reminders are sent. */
+export const REMINDERS_OFF = "Reminders are saved but not sent yet.";
+
+export const PRIORITIES: Record<Priority, string> = { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
+
+export const NEW_TASK: Button = { text: "New task", callback_data: "go:new" };
+export const TASKS: Button = { text: "Tasks", callback_data: "menu" };
+
+export const HELP: Screen = {
+  text: "Nudge keeps track of your tasks.\n\n/new adds a task\n/tasks shows your tasks",
+  buttons: [[NEW_TASK, TASKS]],
+};
+
+export const MENU: Screen = {
+  text: "Which tasks?",
+  buttons: [
+    [{ text: "Due", callback_data: "list:d.0" }, { text: "Upcoming", callback_data: "list:u.0" }],
+    [{ text: "Unscheduled", callback_data: "list:n.0" }, { text: "By project", callback_data: "categories" }],
+    [{ text: "Closed", callback_data: "list:c.0" }, NEW_TASK],
+  ],
+};
+
+export function notice(text: string): Screen {
+  return { text, buttons: [[NEW_TASK, TASKS]] };
+}
+
+/**
+ * Where a task was opened from, written compactly because button data is limited to 64 bytes:
+ * a view letter, a project ID for "p", then the page. For example "d.0" or "p12.1".
+ */
+export interface Place {
+  view: TaskView;
+  page: number;
+}
+
+const VIEW_LETTERS = { d: "due", u: "upcoming", n: "unscheduled", c: "closed" } as const;
+
+export function parsePlace(code: string): Place | null {
+  const match = /^(?:([dunc])|p(\d+))\.(\d+)$/.exec(code);
+  if (!match) return null;
+  const letter = match[1] as keyof typeof VIEW_LETTERS | undefined;
+  const view: TaskView = letter ? { type: VIEW_LETTERS[letter] } : { type: "project", projectId: Number(match[2]) };
+  return { view, page: Number(match[3]) };
+}
+
+function placeCode({ view, page }: Place): string {
+  if (view.type === "project") return `p${view.projectId}.${page}`;
+  const letter = Object.entries(VIEW_LETTERS).find(([, type]) => type === view.type)![0];
+  return `${letter}.${page}`;
+}
+
+export async function listScreen({ db, now }: Context, place: Place): Promise<Screen> {
+  let { page } = place;
+  let { tasks, hasMore } = await listTasks(db, place.view, { now, page });
+  // Closing the last task on a page leaves that page empty.
+  if (tasks.length === 0 && page > 0) {
+    page = 0;
+    ({ tasks, hasMore } = await listTasks(db, place.view, { now, page }));
+  }
+  const code = (target: number) => placeCode({ view: place.view, page: target });
+
+  const buttons: Button[][] = tasks.map((task) => [
+    { text: listLabel(task, now), callback_data: `task:${task.id}:${code(page)}` },
+  ]);
+  const paging: Button[] = [];
+  if (page > 0) paging.push({ text: "‹ Previous", callback_data: `list:${code(page - 1)}` });
+  if (hasMore) paging.push({ text: "Next ›", callback_data: `list:${code(page + 1)}` });
+  if (paging.length > 0) buttons.push(paging);
+  buttons.push([{ text: "All views", callback_data: "menu" }, NEW_TASK]);
+
+  const title = await viewTitle(db, place.view);
+  const detail = tasks.length === 0 ? "No tasks here." : page > 0 || hasMore ? `Page ${page + 1}` : "Tap a task to open it.";
+  return { text: `${title}\n\n${detail}`, buttons };
+}
+
+async function viewTitle(db: D1Database, view: TaskView): Promise<string> {
+  switch (view.type) {
+    case "due":
+      return "Due today or overdue";
+    case "upcoming":
+      return "Upcoming";
+    case "unscheduled":
+      return "Unscheduled";
+    case "closed":
+      return "Closed";
+    case "project":
+      return `Project: ${(await getProject(db, view.projectId))?.name ?? "unknown"}`;
+  }
+}
+
+function listLabel(task: Task, now: number): string {
+  const mark = task.status === "completed" ? "✓ " : task.status === "cancelled" ? "✕ " : isOverdue(task, now) ? "⚠ " : "";
+  const heading = task.heading.length > 40 ? `${task.heading.slice(0, 39)}…` : task.heading;
+  return `${mark}${heading}${task.dueDate ? ` · ${formatDate(task.dueDate, now)}` : ""}`;
+}
+
+export async function categoriesScreen({ db }: Context): Promise<Screen> {
+  const categories = await listCategories(db);
+  return {
+    text: "Which category?",
+    buttons: [
+      ...categories.map(({ id, name }) => [{ text: name, callback_data: `projects:${id}` }]),
+      [{ text: "All views", callback_data: "menu" }],
+    ],
+  };
+}
+
+export async function projectsScreen({ db }: Context, categoryId: number): Promise<Screen> {
+  const projects = await listProjects(db, categoryId);
+  return {
+    text: projects.length > 0 ? "Which project?" : "This category has no projects.",
+    buttons: [
+      ...projects.map(({ id, name }) => [{ text: name, callback_data: `list:p${id}.0` }]),
+      [{ text: "‹ Categories", callback_data: "categories" }],
+    ],
+  };
+}
+
+export interface TaskFields {
+  heading: string;
+  description: string | null;
+  dueDate: string | null;
+  remindAt: number | null;
+  project: string;
+  priority: Priority | null;
+}
+
+export function describeTask(task: TaskFields, now: number): string {
+  const lines = [task.heading];
+  if (task.description) lines.push("", task.description);
+  lines.push(
+    "",
+    `Due: ${task.dueDate ? formatDate(task.dueDate, now) : "Unscheduled"}`,
+    `Reminder: ${task.remindAt === null ? "None" : formatDateTime(task.remindAt, now)}`,
+    `Project: ${task.project}`,
+    `Priority: ${task.priority ? PRIORITIES[task.priority] : "None"}`,
+  );
+  return lines.join("\n");
+}
+
+export function taskScreen(task: Task, now: number, { place, note }: { place?: string; note?: string } = {}): Screen {
+  const open = task.status === "open";
+  const status = open
+    ? isOverdue(task, now) ? "Overdue" : "Open"
+    : `${task.status === "completed" ? "Completed" : "Cancelled"} ${formatDateTime(task.closedAt!, now)}`;
+  const body = describeTask({ ...task, project: `${task.categoryName} / ${task.projectName}` }, now);
+  const footer = open && task.remindAt !== null ? `\n\n${REMINDERS_OFF}` : "";
+
+  const from = place ? `:${place}` : "";
+  const button = (text: string, action: string): Button => ({ text, callback_data: `${action}:${task.id}${from}` });
+  return {
+    text: `${note ? `${note}\n\n` : ""}#${task.id} ${body}\nStatus: ${status}${footer}`,
+    buttons: [
+      ...(open
+        ? [
+            [button("Done", "done"), button("Edit", "edit")],
+            [button("Reschedule", "reschedule"), button("Cancel task", "cancel")],
+          ]
+        : [[button("Reopen", "reopen")]]),
+      [place ? { text: "‹ Back to list", callback_data: `list:${place}` } : TASKS, NEW_TASK],
+    ],
+  };
+}
+
+/** The choices behind the Edit and Reschedule buttons. */
+export function choicesScreen(task: Task, kind: "edit" | "reschedule", place?: string): Screen {
+  const fields =
+    kind === "edit"
+      ? [["Heading", "heading"], ["Description", "description"], ["Project", "category"], ["Priority", "priority"]]
+      : [["Due date", "due"], ["Reminder", "remind"]];
+  return {
+    text: `${task.heading}\n\nWhat do you want to change?`,
+    buttons: [
+      ...fields.map(([text, step]) => [{ text: text!, callback_data: `go:${step}.${task.id}` }]),
+      [{ text: "‹ Back", callback_data: `task:${task.id}${place ? `:${place}` : ""}` }],
+    ],
+  };
+}
+
+function isOverdue(task: Task, now: number): boolean {
+  return task.status === "open" && task.dueDate !== null && task.dueDate < istDate(now);
+}

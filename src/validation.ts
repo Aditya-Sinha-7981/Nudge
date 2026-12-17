@@ -11,6 +11,7 @@ export type ValidationCode =
   | "due_date_invalid"
   | "due_date_past"
   | "reminder_past"
+  | "time_invalid"
   | "project_not_found"
   | "category_not_found";
 
