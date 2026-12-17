@@ -12,8 +12,8 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 | 2 | [Tasks](02-tasks.md) | `feat/task-core`, then `feat/task-telegram` | Guided task creation, projects, editing and history | Deployed; some checks postponed |
 | 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Deployed |
 | 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Deployed; phone check pending |
-| 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Code complete; not deployed |
-| 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Not started |
+| 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Deployed; two-day check pending |
+| 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Code complete; not deployed |
 
 Step 4 is built before step 3.
 
@@ -21,6 +21,8 @@ Step 4 is built before step 3.
 
 - [ ] Highest CPU time on the live Worker (limit 10 ms)
 - [ ] A task completed from the Mac
+- [ ] A reminder arriving once on a locked phone
+- [ ] All four digests on two consecutive days
 - [ ] Whether the Mac app keeps failing to redraw edited messages
 
 Each branch starts from `main` after you have merged the previous one.

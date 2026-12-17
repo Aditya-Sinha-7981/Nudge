@@ -1,8 +1,9 @@
 import { SNOOZE_TOMORROW_TIME } from "./config";
 import type { Context } from "./context";
 import { CLOSED_TASK, applySnooze, pressButton, showCurrent, startFlow, typeAnswer } from "./flow";
+import { getHealth } from "./health";
 import { stopRecurrence } from "./recurrences";
-import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parsePlace, projectsScreen, stopScreen, taskScreen } from "./screens";
+import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parsePlace, projectsScreen, statusScreen, stopScreen, taskScreen } from "./screens";
 import { getSession } from "./session";
 import { cancelTask, completeTask, getTask, reopenTask } from "./tasks";
 import { addDays, istDate, istToEpoch } from "./time";
@@ -25,6 +26,9 @@ export async function handleMessage(ctx: Context, text: string | undefined): Pro
     case "tasks":
       if (ctx.alreadyProcessed) return;
       return ctx.show(MENU);
+    case "status":
+      if (ctx.alreadyProcessed) return;
+      return ctx.show(statusScreen(await getHealth(ctx.db, ctx.now), ctx.now));
     case "new":
       await startFlow(ctx, "new");
       return;

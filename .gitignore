@@ -5,6 +5,6 @@ node_modules/
 .env*
 dist/
 coverage/
-*.sql.bak
+backups/
 !.dev.vars.example
 worker-configuration.d.ts

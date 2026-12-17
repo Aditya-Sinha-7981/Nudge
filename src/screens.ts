@@ -1,6 +1,7 @@
 import type { Context, Screen } from "./context";
 import { listCategories, listProjects, getProject } from "./projects";
 import type { Digest } from "./digests";
+import type { Health } from "./health";
 import type { Frequency } from "./recurrences";
 import { type Priority, type Task, type TaskView, listTasks } from "./tasks";
 import type { Button } from "./telegram";
@@ -12,7 +13,7 @@ export const NEW_TASK: Button = { text: "New task", callback_data: "go:new" };
 export const TASKS: Button = { text: "Tasks", callback_data: "menu" };
 
 export const HELP: Screen = {
-  text: "Nudge keeps track of your tasks.\n\n/new adds a task\n/tasks shows your tasks",
+  text: "Nudge keeps track of your tasks.\n\n/new adds a task\n/tasks shows your tasks\n/status shows whether reminders are working",
   buttons: [[NEW_TASK, TASKS]],
 };
 
@@ -226,6 +227,30 @@ export function digestScreen({ date, tasks, total }: Digest): Screen {
     text: lines.length > 0 ? lines.join("\n") : "Nothing to do today.",
     buttons: [[{ text: "View tasks", callback_data: onlyUnscheduled ? "list:n.0" : "list:d.0" }]],
   };
+}
+
+export function statusScreen(health: Health, now: number): Screen {
+  const { lastCron, cronStale, lastDigest, nextReminder, failingReminders, failingDigest } = health;
+  const problems: string[] = [];
+  if (cronStale) problems.push("⚠ The timer is not working, so reminders and digests may not arrive.");
+  if (failingReminders > 0) problems.push(`⚠ Reminders failing to send: ${failingReminders}`);
+  if (failingDigest) problems.push(`⚠ The ${failingDigest} digest has not been sent yet.`);
+
+  const digest = lastDigest
+    ? `${formatDate(lastDigest.date, now)}, ${lastDigest.slot}${lastDigest.status === "empty" ? " (nothing to send)" : ""}`
+    : "None yet";
+  const next = nextReminder
+    ? `${shorten(nextReminder.heading, DIGEST_HEADING)}, ${formatDateTime(nextReminder.remindAt, now)}`
+    : "None";
+  return notice(
+    [
+      ...(problems.length > 0 ? problems : ["Everything is working."]),
+      "",
+      `Last timer check: ${lastCron === null ? "Never" : formatDateTime(lastCron, now)} (saved every 15 minutes)`,
+      `Last digest: ${digest}`,
+      `Next reminder: ${next}`,
+    ].join("\n"),
+  );
 }
 
 function shorten(text: string, limit: number): string {

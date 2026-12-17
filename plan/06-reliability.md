@@ -28,6 +28,6 @@ Use only Nudge for seven days and note:
 
 ## Done when
 
-- [ ] A restored backup has the same tasks, events and recurrences as the original.
-- [ ] A test covers one recurring task from creation through reminder, snooze, digest, completion and the next occurrence.
+- [x] A restored backup has the same tasks, events and recurrences as the original.
+- [x] A test covers one recurring task from creation through reminder, snooze, digest, completion and the next occurrence.
 - [ ] Seven days pass with no missed reminder or digest.

@@ -1,4 +1,5 @@
 import { claimDigest, finishDigest, loadDigest, retryDigestLater } from "./digests";
+import { recordCronSuccess } from "./health";
 import { findDueRecurrences, generateOccurrence } from "./recurrences";
 import { type DueReminder, cancelMissedReminders, claimReminder, confirmSent, findDueReminders, retryLater } from "./reminders";
 import { digestScreen, reminderScreen } from "./screens";
@@ -6,38 +7,48 @@ import { Telegram, TelegramError } from "./telegram";
 
 /** Runs every minute. A job that fails does not stop the ones after it. */
 export async function runCron(env: Env): Promise<void> {
+  let healthy = true;
   // Occurrences come first, so that new ones are included in this run's reminders and digest.
   for (const job of [createDueOccurrences, sendDueReminders, sendCurrentDigest]) {
     try {
       await job(env);
     } catch (error) {
+      healthy = false;
       console.error("cron_job_error", { job: job.name, name: errorName(error) });
     }
   }
+  // Skipped after any error, so that /status shows the timer as stuck if the problem continues.
+  if (healthy) await recordCronSuccess(env.DB, Date.now());
 }
 
 async function createDueOccurrences(env: Env): Promise<void> {
+  let failed = 0;
   for (const recurrence of await findDueRecurrences(env.DB, Date.now())) {
     try {
       await generateOccurrence(env.DB, recurrence, Date.now());
     } catch (error) {
       // The batch saved nothing, so the next run tries again.
+      failed++;
       console.error("recurrence_error", { recurrenceId: recurrence.id, name: errorName(error) });
     }
   }
+  if (failed > 0) throw new Error("Some occurrences were not created");
 }
 
 export async function sendDueReminders(env: Env): Promise<void> {
   const telegram = new Telegram(env.BOT_TOKEN);
+  let failed = 0;
   await cancelMissedReminders(env.DB, Date.now());
   for (const reminder of await findDueReminders(env.DB, Date.now())) {
     try {
       if ((await sendReminder(env, telegram, reminder)) === "rate_limited") return;
     } catch (error) {
       // The claim expires by itself, so this reminder is retried without holding up the others.
+      failed++;
       console.error("reminder_error", { reminderId: reminder.id, taskId: reminder.taskId, name: errorName(error) });
     }
   }
+  if (failed > 0) throw new Error("Some reminders were not processed");
 }
 
 async function sendReminder(env: Env, telegram: Telegram, reminder: DueReminder): Promise<"rate_limited" | void> {
