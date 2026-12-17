@@ -1,6 +1,6 @@
 # Nudge
 
-A personal task and reminder bot for Telegram, running on Cloudflare Workers and D1. See [the plan](plan/README.md) and [the database design](docs/database.md).
+A personal task and reminder bot for Telegram, running on Cloudflare Workers and D1. To use the bot, read [USAGE.md](USAGE.md). For how it was built, see [the plan](plan/README.md) and [the database design](docs/database.md).
 
 ## Develop
 

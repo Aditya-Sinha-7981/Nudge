@@ -13,7 +13,7 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 | 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Deployed |
 | 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Deployed; phone check pending |
 | 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Deployed; two-day check pending |
-| 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Code complete; not deployed |
+| 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Deployed; one-week trial pending |
 
 Step 4 is built before step 3.
 
