@@ -6,7 +6,11 @@
   "observability": { "enabled": true },
   "secrets": { "required": ["BOT_TOKEN", "WEBHOOK_SECRET", "ALLOWED_USER_ID"] },
   "d1_databases": [
-    // Add "database_id" after running `npx wrangler d1 create nudge`. See README.md.
-    { "binding": "DB", "database_name": "nudge", "migrations_dir": "migrations" }
+    {
+      "binding": "DB",
+      "database_name": "nudge",
+      "database_id": "666e40c4-4037-4af8-86eb-c10d896f8946",
+      "migrations_dir": "migrations"
+    }
   ]
 }
