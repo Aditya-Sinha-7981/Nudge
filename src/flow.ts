@@ -1,14 +1,16 @@
 import { calendar } from "./calendar";
 import type { Context, Screen } from "./context";
 import { createCategory, createProject, getProject, listCategories, listProjects } from "./projects";
-import { PRIORITIES, REMINDERS_OFF, describeTask, notice, taskScreen } from "./screens";
+import { PRIORITIES, describeTask, notice, taskScreen } from "./screens";
 import { type Answers, type Session, type Step, deleteSession, getSession, saveSession } from "./session";
-import { type Priority, createTask, editTask, findByCreateKey, getTask, rescheduleTask } from "./tasks";
+import { type Priority, createTask, editTask, findByCreateKey, getTask, rescheduleTask, snoozeTask } from "./tasks";
 import type { Button } from "./telegram";
-import { addDays, formatDate, isValidDate, istDate, istToEpoch, parseTime } from "./time";
+import { addDays, formatDate, formatDateTime, isValidDate, istDate, istToEpoch, parseTime } from "./time";
 import {
   MAX_DESCRIPTION, MAX_HEADING, MAX_NAME, ValidationError, type ValidationCode, cleanDescription, cleanHeading,
 } from "./validation";
+
+export const CLOSED_TASK = "This task is closed, so it can't be snoozed.";
 
 const NO_LONGER_ACTIVE = "This is no longer active.";
 
@@ -28,7 +30,7 @@ const PROBLEMS: Record<ValidationCode, string> = {
 
 const EDIT_STEPS: readonly string[] = ["heading", "description", "category", "priority", "due", "remind"];
 
-/** A new set of answers, and where to go next. "done" applies an edit. */
+/** A new set of answers, and where to go next. "done" applies an edit or a snooze. */
 interface Move {
   answers: Answers;
   next: Step | "done";
@@ -36,7 +38,7 @@ interface Move {
 
 // ---------- Entry points ----------
 
-/** Starts a flow: "new", or a field and task such as "heading.12". */
+/** Starts a flow: "new", "snooze.12" for a custom snooze, or a field and task such as "heading.12". */
 export async function startFlow(ctx: Context, target: string, discard?: string): Promise<string | void> {
   const current = await getSession(ctx.db);
   if (ctx.alreadyProcessed) return showCurrent(ctx, current);
@@ -101,13 +103,14 @@ async function newSession(ctx: Context, target: string): Promise<Session | null>
   if (target === "new") {
     return { flowKey: ctx.key, flow: "create", step: "due", taskId: null, data: { answers: {}, history: [] } };
   }
-  const [step = "", id] = target.split(".");
-  const task = EDIT_STEPS.includes(step) ? await getTask(ctx.db, Number(id)) : null;
+  const [name = "", id] = target.split(".");
+  const snoozing = name === "snooze";
+  const task = snoozing || EDIT_STEPS.includes(name) ? await getTask(ctx.db, Number(id)) : null;
   if (task?.status !== "open") return null;
   return {
     flowKey: ctx.key,
-    flow: "edit",
-    step: step as Step,
+    flow: snoozing ? "snooze" : "edit",
+    step: snoozing ? "remind_pick" : (name as Step),
     taskId: task.id,
     data: { answers: {}, history: [], currentDueDate: task.dueDate },
   };
@@ -120,7 +123,7 @@ async function attempt(ctx: Context, session: Session, answer: () => Promise<Mov
     if (!move) {
       return ctx.show(await stepScreen(ctx, session, { problem: "Use the buttons for this step." }));
     }
-    if (move.next === "done") return await applyEdit(ctx, session, move.answers);
+    if (move.next === "done") return await applyChange(ctx, session, move.answers);
     return await moveTo(ctx, session, move.next, move.answers);
   } catch (error) {
     if (!(error instanceof ValidationError)) throw error;
@@ -185,10 +188,12 @@ async function save(ctx: Context, session: Session): Promise<void> {
   }
 }
 
-async function applyEdit(ctx: Context, session: Session, answers: Answers): Promise<void> {
+async function applyChange(ctx: Context, session: Session, answers: Answers): Promise<void> {
   const id = session.taskId!;
   const options = { now: ctx.now, also: [deleteSession(ctx.db, session.flowKey), ctx.mark()] };
   const { dueDate, remindAt } = answers;
+  if (session.flow === "snooze") return applySnooze(ctx, id, remindAt!, options.also);
+
   const scheduling = dueDate !== undefined || remindAt !== undefined;
   const { changed, task } = scheduling
     ? await rescheduleTask(ctx.db, id, { dueDate, remindAt }, options)
@@ -211,6 +216,15 @@ async function applyEdit(ctx: Context, session: Session, answers: Answers): Prom
     screen.buttons!.unshift([{ text: "Change reminder", callback_data: `go:remind.${task.id}` }]);
   }
   await ctx.show(screen);
+}
+
+/** Schedules the snooze and shows the task. `also` is saved in the same batch. */
+export async function applySnooze(ctx: Context, taskId: number, remindAt: number, also: D1PreparedStatement[]): Promise<void> {
+  const { task } = await snoozeTask(ctx.db, taskId, remindAt, { now: ctx.now, also });
+  if (!task) return ctx.show(notice("That task no longer exists."));
+  const note =
+    task.status === "open" ? `Snoozed until ${formatDateTime(task.remindAt ?? remindAt, ctx.now)}.` : CLOSED_TASK;
+  await ctx.show(taskScreen(task, ctx.now, { note }));
 }
 
 // ---------- Answers ----------
@@ -310,7 +324,7 @@ function after(
   answered: "due" | "remind" | "heading" | "description" | "project" | "priority",
   answers: Answers,
 ): Move {
-  if (session.flow === "edit") return { answers, next: "done" };
+  if (session.flow !== "create") return { answers, next: "done" };
   if (session.data.fixingDates && answered === "remind") return { answers, next: "confirm" };
   const order = {
     due: "remind", remind: "heading", heading: "description", description: "category", project: "priority", priority: "confirm",
@@ -422,7 +436,7 @@ async function question(ctx: Context, session: Session, month?: string): Promise
         priority: answers.priority ?? null,
       };
       return {
-        text: `Save this task?\n\n${describeTask(fields, now)}${fields.remindAt === null ? "" : `\n\n${REMINDERS_OFF}`}`,
+        text: `Save this task?\n\n${describeTask(fields, now)}`,
         buttons: [[button("Save", "save")]],
       };
     }

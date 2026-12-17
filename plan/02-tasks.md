@@ -51,8 +51,6 @@ The tables are in [the database design](../docs/database.md).
 - Acknowledge every button tap. Send user text without a Telegram parse mode.
 - Keep button data within Telegram's 64-byte limit.
 
-Until step 4 is merged, reminder times are stored but not sent. The confirmation must say so.
-
 ## Done when
 
 - [x] Core tests run without any Telegram code.

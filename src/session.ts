@@ -1,6 +1,6 @@
 import type { Priority } from "./tasks";
 
-export type Flow = "create" | "edit";
+export type Flow = "create" | "edit" | "snooze";
 
 export type Step =
   | "due"

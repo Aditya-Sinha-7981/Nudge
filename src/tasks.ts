@@ -238,6 +238,24 @@ export async function rescheduleTask(
   });
 }
 
+/** Schedules one new reminder in place of any pending one. The due date stays as it is. */
+export async function snoozeTask(
+  db: D1Database,
+  id: number,
+  remindAt: number,
+  options: WriteOptions,
+): Promise<ChangeResult> {
+  const task = await getTask(db, id);
+  if (task?.status !== "open" || task.remindAt === remindAt) return unchanged(db, task, options);
+  checkReminder(remindAt, options.now);
+  return write(db, task, options, {
+    event: "snoozed",
+    details: { remindAt: { from: task.remindAt, to: remindAt } },
+    set: {},
+    reminder: { cancelUpTo: null, remindAt },
+  });
+}
+
 export function completeTask(db: D1Database, id: number, options: WriteOptions): Promise<ChangeResult> {
   return closeTask(db, id, "completed", options);
 }
@@ -273,7 +291,7 @@ export async function reopenTask(db: D1Database, id: number, options: WriteOptio
 type Details = Record<string, { from: unknown; to: unknown }>;
 
 interface TaskWrite {
-  event: "modified" | "rescheduled" | "completed" | "cancelled" | "reopened";
+  event: "modified" | "rescheduled" | "snoozed" | "completed" | "cancelled" | "reopened";
   details?: Details;
   /** Column names come from this file only, never from input. */
   set: Record<string, string | number | null>;
@@ -323,12 +341,11 @@ async function write(
       );
     }
   }
-  const columns = Object.keys(set);
+  const assignments = Object.keys(set).map((column) => `${column} = ?, `);
   statements.push(
     db
       .prepare(
-        `UPDATE tasks SET ${columns.map((column) => `${column} = ?`).join(", ")},
-                updated_at = MAX(?, updated_at + 1)
+        `UPDATE tasks SET ${assignments.join("")}updated_at = MAX(?, updated_at + 1)
          WHERE id = ? AND updated_at = ?`,
       )
       .bind(...Object.values(set), now, task.id, task.updatedAt),

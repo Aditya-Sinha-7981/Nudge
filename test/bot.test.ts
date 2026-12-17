@@ -130,13 +130,12 @@ describe("creating a task", () => {
     await tap("High");
     expect(last().text).toBe(
       "Save this task?\n\nSend invoice\n\nFor November\nand December\n\nDue: Fri 18 Dec\n" +
-        "Reminder: Fri 18 Dec, 6:30 PM\nProject: Freelance / Acme\nPriority: High\n\nReminders are saved but not sent yet.",
+        "Reminder: Fri 18 Dec, 6:30 PM\nProject: Freelance / Acme\nPriority: High",
     );
     expect(await tasks()).toHaveLength(0);
 
     await tap("Save");
     expect(last().text).toMatch(/^Saved\.\n\n#\d+ Send invoice/);
-    expect(last().text).toContain("not sent yet");
     expect(await tasks()).toMatchObject([
       { heading: "Send invoice", description: "For November\nand December", due_date: "2026-12-18", priority: "high" },
     ]);

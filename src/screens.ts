@@ -4,9 +4,6 @@ import { type Priority, type Task, type TaskView, listTasks } from "./tasks";
 import type { Button } from "./telegram";
 import { formatDate, formatDateTime, istDate } from "./time";
 
-/** Remove in step 4, once reminders are sent. */
-export const REMINDERS_OFF = "Reminders are saved but not sent yet.";
-
 export const PRIORITIES: Record<Priority, string> = { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
 
 export const NEW_TASK: Button = { text: "New task", callback_data: "go:new" };
@@ -150,12 +147,11 @@ export function taskScreen(task: Task, now: number, { place, note }: { place?: s
     ? isOverdue(task, now) ? "Overdue" : "Open"
     : `${task.status === "completed" ? "Completed" : "Cancelled"} ${formatDateTime(task.closedAt!, now)}`;
   const body = describeTask({ ...task, project: `${task.categoryName} / ${task.projectName}` }, now);
-  const footer = open && task.remindAt !== null ? `\n\n${REMINDERS_OFF}` : "";
 
   const from = place ? `:${place}` : "";
   const button = (text: string, action: string): Button => ({ text, callback_data: `${action}:${task.id}${from}` });
   return {
-    text: `${note ? `${note}\n\n` : ""}#${task.id} ${body}\nStatus: ${status}${footer}`,
+    text: `${note ? `${note}\n\n` : ""}#${task.id} ${body}\nStatus: ${status}`,
     buttons: [
       ...(open
         ? [
@@ -164,6 +160,18 @@ export function taskScreen(task: Task, now: number, { place, note }: { place?: s
           ]
         : [[button("Reopen", "reopen")]]),
       [place ? { text: "‹ Back to list", callback_data: `list:${place}` } : TASKS, NEW_TASK],
+    ],
+  };
+}
+
+export function reminderScreen(task: { taskId: number; heading: string; description: string | null }): Screen {
+  const snooze = (text: string, value: string): Button => ({ text, callback_data: `snooze:${task.taskId}:${value}` });
+  return {
+    text: `⏰ ${task.heading}${task.description ? `\n\n${task.description}` : ""}`,
+    buttons: [
+      [{ text: "Done", callback_data: `done:${task.taskId}` }],
+      [snooze("15 min", "15"), snooze("30 min", "30"), snooze("1 hour", "60")],
+      [snooze("Tomorrow", "tomorrow"), snooze("Custom", "custom")],
     ],
   };
 }

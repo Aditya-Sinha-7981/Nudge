@@ -3,6 +3,7 @@
   "name": "nudge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
   "secrets": { "required": ["BOT_TOKEN", "WEBHOOK_SECRET", "ALLOWED_USER_ID"] },
   "d1_databases": [

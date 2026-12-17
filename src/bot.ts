@@ -1,10 +1,14 @@
 import type { Context } from "./context";
-import { pressButton, showCurrent, startFlow, typeAnswer } from "./flow";
+import { CLOSED_TASK, applySnooze, pressButton, showCurrent, startFlow, typeAnswer } from "./flow";
 import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parsePlace, projectsScreen, taskScreen } from "./screens";
 import { getSession } from "./session";
 import { cancelTask, completeTask, getTask, reopenTask } from "./tasks";
+import { addDays, istDate, istToEpoch } from "./time";
 
 const GONE = "This is no longer active.";
+
+/** IST time that "Tomorrow" snoozes to. */
+const TOMORROW_TIME = "09:00";
 
 const CHANGES = {
   done: { apply: completeTask, changed: "Done." },
@@ -67,12 +71,29 @@ export async function handleButton(ctx: Context, data: string): Promise<string |
         choosing ? choicesScreen(task, action, second) : taskScreen(task, ctx.now, { place: second }),
       );
     }
+    case "snooze":
+      return snooze(ctx, Number(first), second);
     case "done":
     case "cancel":
     case "reopen":
       return changeTask(ctx, action, Number(first), second);
   }
   return GONE;
+}
+
+async function snooze(ctx: Context, id: number, choice: string): Promise<string | void> {
+  const task = await getTask(ctx.db, id);
+  if (!task) return GONE;
+  if (task.status !== "open") return ctx.show(taskScreen(task, ctx.now, { note: CLOSED_TASK }));
+  if (choice === "custom") return startFlow(ctx, `snooze.${id}`);
+  // A repeated update has already snoozed the task. Its time must not move on again.
+  if (ctx.alreadyProcessed) return ctx.show(taskScreen(task, ctx.now));
+
+  const minutes = Number(choice);
+  const remindAt =
+    choice === "tomorrow" ? istToEpoch(addDays(istDate(ctx.now), 1), TOMORROW_TIME) : ctx.now + minutes * 60_000;
+  if (!(remindAt > ctx.now)) return GONE;
+  return applySnooze(ctx, id, remindAt, [ctx.mark()]);
 }
 
 async function changeTask(ctx: Context, action: keyof typeof CHANGES, id: number, place: string): Promise<string | void> {

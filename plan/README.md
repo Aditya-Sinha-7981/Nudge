@@ -9,11 +9,19 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 | # | Step | Branch | Result | Status |
 |---|---|---|---|---|
 | 1 | [Foundation](01-foundation.md) | `feat/foundation` | A deployed bot that answers only you | Deployed |
-| 2 | [Tasks](02-tasks.md) | `feat/task-core`, then `feat/task-telegram` | Guided task creation, projects, editing and history | Code complete; part B not deployed |
+| 2 | [Tasks](02-tasks.md) | `feat/task-core`, then `feat/task-telegram` | Guided task creation, projects, editing and history | Deployed; some checks postponed |
 | 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Not started |
-| 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Not started |
+| 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Code complete; not deployed |
 | 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Not started |
 | 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Not started |
+
+Step 4 is built before step 3.
+
+### Postponed checks
+
+- [ ] Highest CPU time on the live Worker (limit 10 ms)
+- [ ] A task completed from the Mac
+- [ ] Whether the Mac app keeps failing to redraw edited messages
 
 Each branch starts from `main` after you have merged the previous one.
 

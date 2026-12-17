@@ -17,7 +17,7 @@ This replaces the earlier date-parsing step, which is no longer needed.
 ## Build
 
 1. On Save, create the recurrence and its first occurrence in one D1 batch, and set `next_date` to the following occurrence.
-2. Add the `* * * * *` Cron Trigger.
+2. Add occurrence generation to the minute cron, before reminders, so that a new occurrence's reminder can be sent in the same run.
 3. Each run finds active recurrences where `next_date` is today or earlier in IST, with a limit of five occurrences per run. The rest follow in later runs.
 4. For each one, create the task, its `created` event and its reminder, and advance `next_date`, using the [guarded batch](../docs/database.md#generate-an-occurrence). Repeated and overlapping runs change nothing.
 5. Calculate monthly dates from `start_date`, not from the previous occurrence, so the 31st is not lost after February.

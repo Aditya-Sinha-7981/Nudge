@@ -211,20 +211,7 @@ After a failed send, set only `next_attempt_at`, with the same `WHERE` clause. D
 
 ### Snooze
 
-Run as one D1 batch. A closed task matches nothing.
-
-```sql snooze
-UPDATE reminders SET status = 'cancelled'
-WHERE task_id = :task_id AND status = 'pending'
-  AND EXISTS (SELECT 1 FROM tasks WHERE id = :task_id AND status = 'open');
-
-INSERT INTO reminders (task_id, remind_at, next_attempt_at, created_at)
-SELECT id, :remind_at, :remind_at, :now FROM tasks WHERE id = :task_id AND status = 'open';
-
-INSERT INTO task_events (task_id, type, details, created_at)
-SELECT id, 'snoozed', json_object('remind_at', :remind_at), :now
-FROM tasks WHERE id = :task_id AND status = 'open';
-```
+A snooze is an ordinary task change, so it follows the rules below: one D1 batch writes the `snoozed` event, cancels any pending reminder, adds the new one and increases `updated_at`. A closed task is refused.
 
 ### Other writes
 
@@ -233,7 +220,7 @@ FROM tasks WHERE id = :task_id AND status = 'open';
 
 ### What this cannot prevent
 
-Telegram cannot tell us whether it accepted a message before a crash. If the Worker stops after Telegram accepts a reminder or digest but before the confirmation is saved, it is sent again when the claim expires. Exactly-once delivery across a crash is not possible. A task closed at the very moment its reminder is being sent may also still receive that message.
+Telegram cannot tell us whether it accepted a message before a crash. If the Worker stops after Telegram accepts a reminder or digest but before the confirmation is saved, it is sent again when the claim expires. The same happens if Telegram accepts a message but its reply never arrives. Exactly-once delivery across a crash is not possible. A task closed at the very moment its reminder is being sent may also still receive that message.
 
 ## Interface independence
 
