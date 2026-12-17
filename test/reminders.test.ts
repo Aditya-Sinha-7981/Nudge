@@ -25,7 +25,7 @@ let key = 0;
 
 const telegram = vi.fn<typeof fetch>(async (url, init) => {
   const method = String(url).split("/").pop()!;
-  if (method === "answerCallbackQuery") return Response.json({ ok: true, result: true });
+  if (method === "answerCallbackQuery" || method === "deleteMessages") return Response.json({ ok: true, result: true });
   const reply = replies.shift();
   const response = reply ? await reply() : Response.json({ ok: true, result: { message_id: 1 } });
   if (response.ok) sent.push({ method, ...JSON.parse(String(init?.body)) });

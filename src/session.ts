@@ -41,6 +41,8 @@ export interface SessionData {
   fixingDates?: boolean;
   /** Edit flow: the task's due date when the flow began. */
   currentDueDate?: string | null;
+  /** The message showing the current step, so that the next one can replace it. */
+  messageId?: number;
 }
 
 export interface Session {
@@ -67,6 +69,13 @@ export function saveSession(db: D1Database, session: Session, now: number): D1Pr
        VALUES (1, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(session.flowKey, session.flow, session.step, session.taskId, JSON.stringify(session.data), now);
+}
+
+export async function saveMessageId(db: D1Database, flowKey: number, messageId: number): Promise<void> {
+  await db
+    .prepare("UPDATE telegram_session SET data = json_set(data, '$.messageId', ?) WHERE flow_key = ?")
+    .bind(messageId, flowKey)
+    .run();
 }
 
 export function deleteSession(db: D1Database, flowKey: number): D1PreparedStatement {

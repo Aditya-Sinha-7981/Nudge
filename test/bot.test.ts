@@ -12,6 +12,12 @@ const db = env.DB;
 let updateId = 1000;
 let shown: Shown[] = [];
 let toasts: (string | undefined)[] = [];
+/** The messages in the chat, by ID. The user's own hold just their text. */
+let messages = new Map<number, string>();
+let messageId = 0;
+/** The message holding the buttons that `tap` uses. */
+let lastId = 0;
+let failDelete = false;
 /** Set to make the next message or edit fail with this HTTP status. */
 let failNext: { status: number; description?: string } | null = null;
 
@@ -20,6 +26,11 @@ const telegram = vi.fn<typeof fetch>(async (url, init) => {
   const body = JSON.parse(String(init?.body));
   if (method === "answerCallbackQuery") {
     toasts.push(body.text);
+    return Response.json({ ok: true, result: true });
+  }
+  if (method === "deleteMessages") {
+    if (failDelete) return Response.json({ ok: false, description: "Bad Request" }, { status: 400 });
+    for (const id of body.message_ids) messages.delete(id);
     return Response.json({ ok: true, result: true });
   }
   if (failNext) {
@@ -34,7 +45,9 @@ const telegram = vi.fn<typeof fetch>(async (url, init) => {
   }
   expect(body.text.length).toBeLessThanOrEqual(4096);
   shown.push({ method, text: body.text, buttons });
-  return Response.json({ ok: true, result: { message_id: 1 } });
+  lastId = body.message_id ?? ++messageId;
+  messages.set(lastId, body.text);
+  return Response.json({ ok: true, result: { message_id: lastId } });
 });
 
 function setTime(date: string, time: string) {
@@ -48,6 +61,8 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   shown = [];
   toasts = [];
+  messages = new Map();
+  failDelete = false;
   failNext = null;
   await db.batch(
     [
@@ -75,15 +90,16 @@ async function deliver(update: object): Promise<number> {
 const chat = { id: 42, type: "private" };
 
 function textUpdate(text?: string) {
-  return { update_id: ++updateId, message: { message_id: 5, date: 0, chat, from: { id: 42 }, text } };
+  messages.set(++messageId, text ?? "(photo)");
+  return { update_id: ++updateId, message: { message_id: messageId, date: 0, chat, from: { id: 42 }, text } };
 }
 
-function tapUpdate(label: string, screen = last()) {
+function tapUpdate(label: string, screen = last(), id = lastId) {
   const button = screen.buttons.find(({ text }) => text.startsWith(label));
   if (!button) throw new Error(`No button "${label}" in ${JSON.stringify(screen.buttons.map((b) => b.text))}`);
   return {
     update_id: ++updateId,
-    callback_query: { id: "q", from: { id: 42 }, message: { message_id: 9, date: 0, chat }, data: button.callback_data },
+    callback_query: { id: "q", from: { id: 42 }, message: { message_id: id, date: 0, chat }, data: button.callback_data },
   };
 }
 
@@ -211,7 +227,7 @@ describe("creating a task", () => {
     await type(text);
     expect(last().text).toContain(problem);
     await type("10:01");
-    expect(last().text).toBe("Type the task heading.");
+    expect(last().text).toBe("New task\nDue: Thu 17 Dec\nReminder: Thu 17 Dec, 10:01 AM\n\nType the task heading.");
   });
 
   it("explains other mistakes and stays on the step", async () => {
@@ -224,7 +240,7 @@ describe("creating a task", () => {
     await type("x".repeat(201));
     expect(last().text).toContain("limit is 200");
     await type("Fine");
-    expect(last().text).toBe("Type a description.");
+    expect(last().text).toMatch(/\n\nType a description\.$/);
   });
 
   it("accepts text with formatting characters", async () => {
@@ -239,6 +255,95 @@ describe("creating a task", () => {
     await type("d".repeat(3000));
     await tap("Skip", "Skip", "Save");
     expect(last().text).toMatch(/^Saved\./);
+  });
+});
+
+describe("one message at a time", () => {
+  const texts = () => [...messages.values()];
+
+  it("leaves only the saved task in the chat", async () => {
+    await type("/new");
+    expect(texts()).toEqual(["When is it due?"]);
+    await tap("Today", "On the due date");
+    await type("18:00");
+    await type("Send invoice");
+    await type("For\nNovember");
+    expect(texts()).toEqual([
+      "New task\nDue: Thu 17 Dec\nReminder: Thu 17 Dec, 6:00 PM\nHeading: Send invoice\nDescription: For November\n\n" +
+        "Which category? Tap one, or type a name.",
+    ]);
+    await type("Work");
+    await type("Freelance");
+    expect(last().text).toContain("Project: Work / Freelance\n\nWhat priority?");
+    expect(messages.size).toBe(1);
+    await tap("Skip", "Save");
+    expect(texts()).toEqual([expect.stringMatching(/^Saved\./)]);
+  });
+
+  it("leaves only the task after an edit", async () => {
+    await addTask();
+    await tap("Edit", "Heading");
+    await type("New heading");
+    expect(texts()).toEqual([expect.stringMatching(/^Updated\./)]);
+  });
+
+  it("keeps text that was not accepted", async () => {
+    await type("/new");
+    await tap("Today", "No reminder");
+    const long = "x".repeat(201);
+    await type(long);
+    expect(texts()).toEqual([long, expect.stringContaining("limit is 200")]);
+  });
+
+  it("keeps the unfinished flow's message out of the way when continuing or starting again", async () => {
+    await type("/new");
+    await tap("Today");
+    await type("/new");
+    await tap("Continue it");
+    expect(texts()).toEqual(["/new", expect.stringContaining("Do you want a reminder")]);
+    await type("/new");
+    await tap("Discard it");
+    expect(texts()).toEqual(["/new", "/new", "When is it due?"]);
+  });
+
+  it("carries on when Telegram refuses to delete", async () => {
+    failDelete = true;
+    await addTask();
+    expect(await tasks()).toHaveLength(1);
+    expect(last().text).toMatch(/^Saved\./);
+  });
+
+  it("does not touch messages outside a flow", async () => {
+    await type("/tasks");
+    await type("Stray text");
+    expect(messages.size).toBe(4);
+  });
+
+  it("picks an existing category and project by name, ignoring case", async () => {
+    for (const [category, project] of [["Work", "Freelance"], ["work", "FREELANCE"]] as const) {
+      await type("/new");
+      await tap("Today", "No reminder");
+      await type("Task");
+      await tap("Skip");
+      await type(category);
+      await type(project);
+      await tap("Skip", "Save");
+      expect(last().text).toContain("Project: Work / Freelance");
+    }
+    expect(await db.prepare("SELECT count(*) AS n FROM projects").first("n")).toBe(2);
+  });
+
+  it("forgets the project when another category is chosen", async () => {
+    await type("/new");
+    await tap("Today", "No reminder");
+    await type("Task");
+    await tap("Skip");
+    await type("Work");
+    await type("Freelance");
+    await tap("‹ Back", "‹ Back");
+    await type("Home");
+    expect(last().text).toContain("Category: Home");
+    expect(last().text).not.toContain("Freelance");
   });
 });
 
@@ -303,7 +408,7 @@ describe("old buttons and unfinished flows", () => {
     expect(last().text).toBe("You have an unfinished new task.");
     const question = last();
     await tap("Continue it");
-    expect(last().text).toBe("Type a description.");
+    expect(last().text).toMatch(/\n\nType a description\.$/);
     await deliver(tapUpdate("Discard it", question));
     expect(last().text).toBe("When is it due?");
   });
@@ -335,7 +440,7 @@ describe("repeated updates", () => {
     failNext = { status: 500 };
     expect(await deliver(heading)).toBe(500);
     expect(await deliver(heading)).toBe(200);
-    expect(last().text).toBe("Type a description.");
+    expect(last().text).toMatch(/\n\nType a description\.$/);
     await tap("Skip", "Skip", "Skip", "Save");
     expect(await tasks()).toMatchObject([{ heading: "Send invoice", description: null }]);
   });

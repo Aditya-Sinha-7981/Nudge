@@ -35,6 +35,14 @@ The tables are in [the database design](../docs/database.md).
 - Due dates before today and reminder times in the past are rejected. Both are checked again on Save, in case time has moved on.
 - Nothing becomes a task until Save.
 
+### One message at a time (`feat/single-message-flow`)
+
+- A flow keeps one bot message in the chat. After typed text, the next question is sent as a new message, then the old question and the typed text are deleted. Editing the old message instead would leave it above the typed text, and the Mac app may not redraw edits.
+- Text is deleted only after it is saved. Text that was not accepted stays, so that it can be copied.
+- If Telegram refuses a deletion, the extra messages stay and nothing else changes.
+- Each question of a new task lists the answers so far.
+- Typing a name at the category or project question picks the match, ignoring case, or creates it.
+
 ### Conversation state
 
 - Workers keep no memory between requests, so progress lives in `telegram_session`.

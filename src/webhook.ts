@@ -38,15 +38,15 @@ async function handleUpdate(update: TelegramUpdate, env: Env): Promise<void> {
   const telegram = new Telegram(env.BOT_TOKEN);
   const { message, callback_query: query } = update;
   const alreadyProcessed = await isProcessed(env.DB, update.update_id);
-  const context = (chatId: number, messageId?: number) =>
-    new Context(env.DB, telegram, chatId, update.update_id, Date.now(), alreadyProcessed, messageId);
+  const context = (chatId: number, messages: { tapped?: number; typed?: number }) =>
+    new Context(env.DB, telegram, chatId, update.update_id, Date.now(), alreadyProcessed, messages);
 
   if (message) {
-    const ctx = context(message.chat.id);
+    const ctx = context(message.chat.id, { typed: message.message_id });
     await handleMessage(ctx, message.text);
     await ctx.markIfNeeded();
   } else if (query?.message) {
-    const toast = await handleButton(context(query.message.chat.id, query.message.message_id), query.data ?? "");
+    const toast = await handleButton(context(query.message.chat.id, { tapped: query.message.message_id }), query.data ?? "");
     try {
       await telegram.answerCallbackQuery(query.id, toast ?? undefined);
     } catch (error) {

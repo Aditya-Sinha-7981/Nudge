@@ -77,6 +77,11 @@ export class Telegram {
     });
   }
 
+  /** Skips messages that no longer exist. Telegram refuses messages older than 48 hours. */
+  deleteMessages(chatId: number, messageIds: number[]): Promise<true> {
+    return this.call("deleteMessages", { chat_id: chatId, message_ids: messageIds });
+  }
+
   answerCallbackQuery(id: string, text?: string): Promise<true> {
     return this.call("answerCallbackQuery", { callback_query_id: id, text });
   }
