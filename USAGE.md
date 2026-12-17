@@ -23,10 +23,13 @@ Send `/new`. Only the due date question and the heading need a real answer.
 | 2. Reminder | None, on the due date, or on another date. Then type a time, like `18:30` or `6:30 PM` |
 | 3. Heading | Up to 200 characters |
 | 4. Description | Optional, up to 3,000 characters |
-| 5. Category and project | Pick one, create one, or skip to use `Inbox` |
+| 5. Category and project | Tap one, type a name, or skip to use `Inbox` |
 | 6. Priority | Low, Medium, High, Urgent, or skip |
 | 7. Confirm | **Save**, or **Repeat** to make it a repeating task first |
 
+- The chat keeps one Nudge message. Each question replaces the last one and lists your answers so far, and what you typed is deleted once it's accepted.
+- An answer the bot couldn't accept stays in the chat, so you can copy and fix it.
+- Typing a category or project name picks the matching one, ignoring capitals, or creates it. Check the spelling, because you can't rename or delete them.
 - Nothing is saved until you tap **Save**.
 - **Back** returns to the previous step, and **Discard** throws the task away.
 - You can leave halfway and carry on later. If you start something else, the bot asks what to do with the unfinished one.
@@ -55,6 +58,8 @@ Send `/tasks` and pick a view:
 | Stop repeating | Ends a repeating task. Existing ones stay, and you can't turn it back on |
 
 Tasks are never deleted. If one seems to be missing, look in **Closed**.
+
+Editing also keeps to one message: what you type is deleted, and the updated task takes the question's place.
 
 ## Reminders
 
@@ -96,6 +101,7 @@ On the confirmation screen, tap **Repeat** and choose Daily, Weekly or Monthly.
 |---|---|
 | A message vanished or looks stuck on the Mac | Check your phone, switch to another chat and back, or use [web.telegram.org](https://web.telegram.org) |
 | "This is no longer active" | You tapped an old button. Send `/tasks` or `/new` again |
+| Old questions stay in the chat | Harmless. Telegram won't let the bot delete messages older than 48 hours. Delete them yourself |
 | A reminder came late on the phone | Turn off battery optimisation for Telegram on Android |
 | The same reminder came twice | Rare and harmless. Nudge sends again when it can't tell whether the first one arrived |
 | `/status` says the timer is not working | Wait a few minutes and try again, then watch the logs (below) |

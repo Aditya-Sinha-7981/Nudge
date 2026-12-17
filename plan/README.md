@@ -27,7 +27,7 @@ Step 4 is built before step 3.
 
 ### Later improvements
 
-- [One-message flow](02-tasks.md#one-message-at-a-time-featsingle-message-flow) (`feat/single-message-flow`): adding or editing a task leaves one message in the chat. Code complete; not deployed.
+- [One-message flow](02-tasks.md#one-message-at-a-time-featsingle-message-flow) (`feat/single-message-flow`): adding or editing a task leaves one message in the chat. Deployed; phone and Mac check pending.
 
 Each branch starts from `main` after you have merged the previous one.
 
