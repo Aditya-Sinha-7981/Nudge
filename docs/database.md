@@ -228,7 +228,7 @@ FROM tasks WHERE id = :task_id AND status = 'open';
 
 ### Other writes
 
-- **Task changes:** write the event first, then the change, both with the same condition. For example, completing requires `status = 'open'`, so a second tap writes nothing.
+- **Task changes:** `updated_at` doubles as a version number, so every change must increase it, even within the same millisecond. Write the event and any reminder changes first and the task last, all requiring the `updated_at` that was read. If anything changed in between, nothing is written. A second Done tap finds the task already closed and writes nothing.
 - **Digests:** claim, confirm and retry `digest_runs` rows in the same way as reminders.
 
 ### What this cannot prevent

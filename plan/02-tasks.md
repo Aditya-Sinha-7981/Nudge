@@ -55,7 +55,7 @@ Until step 4 is merged, reminder times are stored but not sent. The confirmation
 
 ## Done when
 
-- [ ] Core tests run without any Telegram code.
+- [x] Core tests run without any Telegram code.
 - [ ] Skipping the project, at either the category or project choice, saves the task to `Inbox`.
 - [ ] Every change writes exactly one correct event, including when it is retried.
 - [ ] Tests cover each creation step, Back, Discard, old buttons, repeated updates and times that expire before Save.
