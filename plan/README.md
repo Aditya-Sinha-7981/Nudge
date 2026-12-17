@@ -25,6 +25,10 @@ Step 4 is built before step 3.
 - [ ] All four digests on two consecutive days
 - [ ] Whether the Mac app keeps failing to redraw edited messages
 
+### Later improvements
+
+- [One-message flow](02-tasks.md#one-message-at-a-time-featsingle-message-flow) (`feat/single-message-flow`): adding or editing a task leaves one message in the chat. Code complete; not deployed.
+
 Each branch starts from `main` after you have merged the previous one.
 
 ## Requirements

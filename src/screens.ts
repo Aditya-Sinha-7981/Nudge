@@ -253,7 +253,7 @@ export function statusScreen(health: Health, now: number): Screen {
   );
 }
 
-function shorten(text: string, limit: number): string {
+export function shorten(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 

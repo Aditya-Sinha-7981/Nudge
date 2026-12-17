@@ -19,7 +19,7 @@ let failing = false;
 let updateId = 20_000;
 
 const telegram = vi.fn<typeof fetch>(async (url, init) => {
-  if (String(url).endsWith("answerCallbackQuery")) return Response.json({ ok: true, result: true });
+  if (/(answerCallbackQuery|deleteMessages)$/.test(String(url))) return Response.json({ ok: true, result: true });
   if (failing) return Response.json({ ok: false }, { status: 500 });
   const body = JSON.parse(String(init?.body));
   shown.push({ text: body.text, buttons: (body.reply_markup?.inline_keyboard ?? []).flat() });

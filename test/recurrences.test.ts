@@ -20,7 +20,7 @@ let key = 0;
 
 const telegram = vi.fn<typeof fetch>(async (url, init) => {
   const body = JSON.parse(String(init?.body));
-  if (!String(url).endsWith("answerCallbackQuery")) {
+  if (!/(answerCallbackQuery|deleteMessages)$/.test(String(url))) {
     const buttons = (body.reply_markup?.inline_keyboard ?? []).flat();
     // Digests arrive from the same cron runs and have their own tests.
     if (buttons[0]?.text !== "View tasks") shown.push({ text: body.text, buttons });
@@ -287,7 +287,7 @@ describe("in Telegram", () => {
     await tap("Repeat", "‹ Back");
     expect(last().text).toContain("Save this task?");
     await tap("‹ Back");
-    expect(last().text).toBe("What priority?");
+    expect(last().text).toMatch(/\n\nWhat priority\?$/);
   });
 
   it("explains why an unscheduled task can't repeat", async () => {

@@ -117,7 +117,7 @@ CREATE TABLE telegram_session (
   flow       TEXT NOT NULL CHECK (flow IN ('create', 'edit', 'snooze')),
   step       TEXT NOT NULL,
   task_id    INTEGER REFERENCES tasks(id),
-  data       TEXT NOT NULL,               -- JSON: answers so far
+  data       TEXT NOT NULL,               -- JSON: answers so far, and the message showing the step
   updated_at INTEGER NOT NULL
 );
 
