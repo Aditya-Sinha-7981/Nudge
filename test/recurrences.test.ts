@@ -21,7 +21,9 @@ let key = 0;
 const telegram = vi.fn<typeof fetch>(async (url, init) => {
   const body = JSON.parse(String(init?.body));
   if (!String(url).endsWith("answerCallbackQuery")) {
-    shown.push({ text: body.text, buttons: (body.reply_markup?.inline_keyboard ?? []).flat() });
+    const buttons = (body.reply_markup?.inline_keyboard ?? []).flat();
+    // Digests arrive from the same cron runs and have their own tests.
+    if (buttons[0]?.text !== "View tasks") shown.push({ text: body.text, buttons });
   }
   return Response.json({ ok: true, result: { message_id: 1 } });
 });
@@ -36,7 +38,7 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   shown = [];
   await db.batch(
-    ["telegram_session", "reminders", "task_events", "tasks", "recurrences", "processed_updates"].map((table) =>
+    ["digest_runs", "telegram_session", "reminders", "task_events", "tasks", "recurrences", "processed_updates"].map((table) =>
       db.prepare(`DELETE FROM ${table}`),
     ),
   );

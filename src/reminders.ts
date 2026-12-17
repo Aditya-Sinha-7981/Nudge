@@ -1,8 +1,4 @@
-const MINUTE_MS = 60_000;
-
-/** How long a claim lasts. If the Worker stops before confirming, another run retries after this. */
-const CLAIM_MS = 2 * MINUTE_MS;
-const MAX_RETRY_MS = 60 * MINUTE_MS;
+import { CLAIM_MS, retryDelay } from "./retry";
 
 /** Keeps each cron run within the free plan's limits. Any left over go out in the next run. */
 const MAX_PER_RUN = 10;
@@ -71,11 +67,9 @@ export async function confirmSent(db: D1Database, claim: Claim, now: number): Pr
     .run();
 }
 
-/** Waits 1 minute, then 2, 4 and so on up to an hour, or as long as `retryAfterMs` if given. */
 export async function retryLater(db: D1Database, claim: Claim, now: number, retryAfterMs?: number): Promise<void> {
-  const delay = retryAfterMs ?? Math.min(MINUTE_MS * 2 ** (claim.attempts - 1), MAX_RETRY_MS);
   await db
     .prepare("UPDATE reminders SET next_attempt_at = ? WHERE id = ? AND status = 'pending' AND next_attempt_at = ?")
-    .bind(now + delay, claim.reminderId, claim.until)
+    .bind(now + retryDelay(claim.attempts, retryAfterMs), claim.reminderId, claim.until)
     .run();
 }

@@ -1,3 +1,4 @@
+import { SNOOZE_TOMORROW_TIME } from "./config";
 import type { Context } from "./context";
 import { CLOSED_TASK, applySnooze, pressButton, showCurrent, startFlow, typeAnswer } from "./flow";
 import { stopRecurrence } from "./recurrences";
@@ -7,9 +8,6 @@ import { cancelTask, completeTask, getTask, reopenTask } from "./tasks";
 import { addDays, istDate, istToEpoch } from "./time";
 
 const GONE = "This is no longer active.";
-
-/** IST time that "Tomorrow" snoozes to. */
-const TOMORROW_TIME = "09:00";
 
 const CHANGES = {
   done: { apply: completeTask, changed: "Done." },
@@ -108,7 +106,7 @@ async function snooze(ctx: Context, id: number, choice: string): Promise<string 
 
   const minutes = Number(choice);
   const remindAt =
-    choice === "tomorrow" ? istToEpoch(addDays(istDate(ctx.now), 1), TOMORROW_TIME) : ctx.now + minutes * 60_000;
+    choice === "tomorrow" ? istToEpoch(addDays(istDate(ctx.now), 1), SNOOZE_TOMORROW_TIME) : ctx.now + minutes * 60_000;
   if (!(remindAt > ctx.now)) return GONE;
   return applySnooze(ctx, id, remindAt, [ctx.mark()]);
 }

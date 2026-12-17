@@ -1,5 +1,6 @@
 import type { Context, Screen } from "./context";
 import { listCategories, listProjects, getProject } from "./projects";
+import type { Digest } from "./digests";
 import type { Frequency } from "./recurrences";
 import { type Priority, type Task, type TaskView, listTasks } from "./tasks";
 import type { Button } from "./telegram";
@@ -94,8 +95,7 @@ async function viewTitle(db: D1Database, view: TaskView): Promise<string> {
 
 function listLabel(task: Task, now: number): string {
   const mark = task.status === "completed" ? "✓ " : task.status === "cancelled" ? "✕ " : isOverdue(task, now) ? "⚠ " : "";
-  const heading = task.heading.length > 40 ? `${task.heading.slice(0, 39)}…` : task.heading;
-  return `${mark}${heading}${task.dueDate ? ` · ${formatDate(task.dueDate, now)}` : ""}`;
+  return `${mark}${shorten(task.heading, 40)}${task.dueDate ? ` · ${formatDate(task.dueDate, now)}` : ""}`;
 }
 
 export async function categoriesScreen({ db }: Context): Promise<Screen> {
@@ -192,6 +192,44 @@ export function reminderScreen(task: { taskId: number; heading: string; descript
       [snooze("Tomorrow", "tomorrow"), snooze("Custom", "custom")],
     ],
   };
+}
+
+const DIGEST_HEADING = 80;
+/** Telegram's limit is 4,096. This leaves room for the last section title and the "more" line. */
+const DIGEST_LENGTH = 3900;
+
+/** Headings only, in sections. */
+export function digestScreen({ date, tasks, total }: Digest): Screen {
+  const lines: string[] = [];
+  let length = 0;
+  let section = "";
+  let listed = 0;
+  for (const { heading, dueDate } of tasks) {
+    const title = dueDate === null ? "Unscheduled" : dueDate < date ? "Overdue" : "Due today";
+    const line = `- ${shorten(heading, DIGEST_HEADING)}`;
+    if (length + line.length > DIGEST_LENGTH) break;
+    if (title !== section) {
+      if (section) lines.push("");
+      lines.push(title);
+      length += title.length + 2;
+      section = title;
+    }
+    lines.push(line);
+    length += line.length + 1;
+    listed++;
+  }
+  if (total > listed) lines.push("", `+${total - listed} more`);
+
+  // With only unscheduled tasks, the Due view would be empty.
+  const onlyUnscheduled = tasks.length > 0 && tasks[0]!.dueDate === null;
+  return {
+    text: lines.length > 0 ? lines.join("\n") : "Nothing to do today.",
+    buttons: [[{ text: "View tasks", callback_data: onlyUnscheduled ? "list:n.0" : "list:d.0" }]],
+  };
+}
+
+function shorten(text: string, limit: number): string {
+  return text.length > limit ? `${text.slice(0, limit - 1)}…` : text;
 }
 
 export function stopScreen(task: Task, place?: string): Screen {

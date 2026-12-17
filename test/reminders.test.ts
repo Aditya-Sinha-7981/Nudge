@@ -1,7 +1,6 @@
-import { createScheduledController } from "cloudflare:test";
 import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import worker from "../src/index";
+import { sendDueReminders } from "../src/cron";
 import { claimReminder, confirmSent, retryLater } from "../src/reminders";
 import { completeTask, createTask, getTask, reopenTask, snoozeTask } from "../src/tasks";
 import { istToEpoch } from "../src/time";
@@ -42,7 +41,7 @@ beforeEach(async () => {
   sent = [];
   replies = [];
   await db.batch(
-    ["telegram_session", "reminders", "task_events", "tasks", "processed_updates"].map((table) =>
+    ["digest_runs", "telegram_session", "reminders", "task_events", "tasks", "processed_updates"].map((table) =>
       db.prepare(`DELETE FROM ${table}`),
     ),
   );
@@ -55,7 +54,8 @@ afterEach(() => {
 });
 
 const setTime = (at: number) => vi.setSystemTime(at);
-const runCron = () => worker.scheduled(createScheduledController(), env);
+/** Only the reminder job, so that digests do not mix with the messages being checked. */
+const runCron = () => sendDueReminders(env);
 
 async function add(remindAt: number | null = START + HOUR, heading = "Send invoice", description: string | null = null) {
   const { task } = await createTask(

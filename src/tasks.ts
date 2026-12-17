@@ -90,7 +90,8 @@ const SELECT_TASK = `
   LEFT JOIN reminders r ON r.task_id = t.id AND r.status = 'pending'
   LEFT JOIN recurrences s ON s.id = t.recurrence_id`;
 
-const PRIORITY_ORDER =
+/** SQL that sorts Urgent first. Expects the tasks table to be called `t`. */
+export const PRIORITY_ORDER =
   "CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END";
 
 export function getTask(db: D1Database, id: number): Promise<Task | null> {

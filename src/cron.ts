@@ -1,12 +1,13 @@
+import { claimDigest, finishDigest, loadDigest, retryDigestLater } from "./digests";
 import { findDueRecurrences, generateOccurrence } from "./recurrences";
 import { type DueReminder, cancelMissedReminders, claimReminder, confirmSent, findDueReminders, retryLater } from "./reminders";
-import { reminderScreen } from "./screens";
+import { digestScreen, reminderScreen } from "./screens";
 import { Telegram, TelegramError } from "./telegram";
 
 /** Runs every minute. A job that fails does not stop the ones after it. */
 export async function runCron(env: Env): Promise<void> {
-  // Occurrences come first, so that a new one's reminder can go out in the same run.
-  for (const job of [createDueOccurrences, sendDueReminders]) {
+  // Occurrences come first, so that new ones are included in this run's reminders and digest.
+  for (const job of [createDueOccurrences, sendDueReminders, sendCurrentDigest]) {
     try {
       await job(env);
     } catch (error) {
@@ -26,7 +27,7 @@ async function createDueOccurrences(env: Env): Promise<void> {
   }
 }
 
-async function sendDueReminders(env: Env): Promise<void> {
+export async function sendDueReminders(env: Env): Promise<void> {
   const telegram = new Telegram(env.BOT_TOKEN);
   await cancelMissedReminders(env.DB, Date.now());
   for (const reminder of await findDueReminders(env.DB, Date.now())) {
@@ -56,6 +57,27 @@ async function sendReminder(env: Env, telegram: Telegram, reminder: DueReminder)
     return error.status === 429 ? "rate_limited" : undefined;
   }
   await confirmSent(env.DB, claim, Date.now());
+}
+
+async function sendCurrentDigest(env: Env): Promise<void> {
+  const claim = await claimDigest(env.DB, Date.now());
+  if (!claim) return;
+
+  const digest = await loadDigest(env.DB, claim);
+  if (digest.total === 0 && !claim.slot.sendWhenEmpty) {
+    return finishDigest(env.DB, claim, "empty", Date.now());
+  }
+
+  const { text, buttons } = digestScreen(digest);
+  try {
+    await new Telegram(env.BOT_TOKEN).sendMessage(Number(env.ALLOWED_USER_ID), text, buttons);
+  } catch (error) {
+    if (!(error instanceof TelegramError)) throw error;
+    console.error("digest_not_sent", { date: claim.date, slot: claim.slot.time, status: error.status });
+    const { retryAfterSeconds } = error;
+    return retryDigestLater(env.DB, claim, Date.now(), retryAfterSeconds && retryAfterSeconds * 1000);
+  }
+  await finishDigest(env.DB, claim, "sent", Date.now());
 }
 
 function errorName(error: unknown): string {

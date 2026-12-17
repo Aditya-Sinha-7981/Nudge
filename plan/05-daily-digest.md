@@ -31,7 +31,7 @@ Unscheduled
 
 - Order by oldest due date, then by priority with Urgent first. Unscheduled tasks come last, oldest first.
 - Unfinished occurrences of the same recurring task are listed separately.
-- One View tasks button opens the Due view from step 2, where tasks can be completed.
+- One View tasks button opens the Due view from step 2, where tasks can be completed. If the digest has only unscheduled tasks, it opens the Unscheduled view.
 - With no eligible tasks, 09:00 says "Nothing to do today." The other slots are recorded as empty and stay silent.
 
 ## Build
@@ -44,7 +44,7 @@ Unscheduled
 
 ## Done when
 
-- [ ] Tests cover all four slots, the IST day boundary, every cell in the table above, an empty digest and a very long one.
-- [ ] Overlapping cron runs send one digest.
-- [ ] A slot missed during an outage is sent late, and several missed slots produce only one message.
+- [x] Tests cover all four slots, the IST day boundary, every cell in the table above, an empty digest and a very long one.
+- [x] Overlapping cron runs send one digest.
+- [x] A slot missed during an outage is sent late, and several missed slots produce only one message.
 - [ ] All four digests arrive on two consecutive days.
