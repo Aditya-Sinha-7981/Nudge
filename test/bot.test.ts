@@ -51,7 +51,7 @@ beforeEach(async () => {
   failNext = null;
   await db.batch(
     [
-      "DELETE FROM telegram_session", "DELETE FROM reminders", "DELETE FROM task_events", "DELETE FROM tasks",
+      "DELETE FROM telegram_session", "DELETE FROM reminders", "DELETE FROM task_events", "DELETE FROM tasks", "DELETE FROM recurrences",
       "DELETE FROM processed_updates", "DELETE FROM projects WHERE id > 1", "DELETE FROM categories WHERE id > 1",
     ].map((sql) => db.prepare(sql)),
   );
@@ -130,7 +130,7 @@ describe("creating a task", () => {
     await tap("High");
     expect(last().text).toBe(
       "Save this task?\n\nSend invoice\n\nFor November\nand December\n\nDue: Fri 18 Dec\n" +
-        "Reminder: Fri 18 Dec, 6:30 PM\nProject: Freelance / Acme\nPriority: High",
+        "Reminder: Fri 18 Dec, 6:30 PM\nProject: Freelance / Acme\nPriority: High\nRepeats: No",
     );
     expect(await tasks()).toHaveLength(0);
 

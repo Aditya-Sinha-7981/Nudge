@@ -1,10 +1,29 @@
+import { findDueRecurrences, generateOccurrence } from "./recurrences";
 import { type DueReminder, cancelMissedReminders, claimReminder, confirmSent, findDueReminders, retryLater } from "./reminders";
 import { reminderScreen } from "./screens";
 import { Telegram, TelegramError } from "./telegram";
 
-/** Runs every minute. */
+/** Runs every minute. A job that fails does not stop the ones after it. */
 export async function runCron(env: Env): Promise<void> {
-  await sendDueReminders(env);
+  // Occurrences come first, so that a new one's reminder can go out in the same run.
+  for (const job of [createDueOccurrences, sendDueReminders]) {
+    try {
+      await job(env);
+    } catch (error) {
+      console.error("cron_job_error", { job: job.name, name: errorName(error) });
+    }
+  }
+}
+
+async function createDueOccurrences(env: Env): Promise<void> {
+  for (const recurrence of await findDueRecurrences(env.DB, Date.now())) {
+    try {
+      await generateOccurrence(env.DB, recurrence, Date.now());
+    } catch (error) {
+      // The batch saved nothing, so the next run tries again.
+      console.error("recurrence_error", { recurrenceId: recurrence.id, name: errorName(error) });
+    }
+  }
 }
 
 async function sendDueReminders(env: Env): Promise<void> {

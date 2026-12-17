@@ -25,10 +25,10 @@ This replaces the earlier date-parsing step, which is no longer needed.
 
 ## Done when
 
-- [ ] Tests cover all three frequencies, month ends, leap years and the IST midnight boundary.
-- [ ] Repeated and overlapping cron runs create one occurrence, one `created` event and one reminder.
-- [ ] A failure partway through a batch leaves nothing behind, and the next run succeeds.
-- [ ] A run that overlaps with Stop repeating creates nothing after it.
-- [ ] A three-day outage produces three separate daily occurrences.
-- [ ] Completing, rescheduling or cancelling one occurrence leaves the others unchanged.
-- [ ] Stop repeating prevents new occurrences and keeps all history.
+- [x] Tests cover all three frequencies, month ends, leap years and the IST midnight boundary.
+- [x] Repeated and overlapping cron runs create one occurrence, one `created` event and one reminder.
+- [x] A failure partway through a batch leaves nothing behind, and the next run succeeds.
+- [x] A run that overlaps with Stop repeating creates nothing after it.
+- [x] A three-day outage produces three separate daily occurrences.
+- [x] Completing, rescheduling or cancelling one occurrence leaves the others unchanged.
+- [x] Stop repeating prevents new occurrences and keeps all history.

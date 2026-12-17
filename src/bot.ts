@@ -1,6 +1,7 @@
 import type { Context } from "./context";
 import { CLOSED_TASK, applySnooze, pressButton, showCurrent, startFlow, typeAnswer } from "./flow";
-import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parsePlace, projectsScreen, taskScreen } from "./screens";
+import { stopRecurrence } from "./recurrences";
+import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parsePlace, projectsScreen, stopScreen, taskScreen } from "./screens";
 import { getSession } from "./session";
 import { cancelTask, completeTask, getTask, reopenTask } from "./tasks";
 import { addDays, istDate, istToEpoch } from "./time";
@@ -71,6 +72,14 @@ export async function handleButton(ctx: Context, data: string): Promise<string |
         choosing ? choicesScreen(task, action, second) : taskScreen(task, ctx.now, { place: second }),
       );
     }
+    case "stop": {
+      const task = await getTask(ctx.db, Number(first));
+      if (!task?.recurrenceId) return GONE;
+      const repeating = task.repeatEndedAt === null;
+      return ctx.show(repeating ? stopScreen(task, second) : taskScreen(task, ctx.now, { place: second }));
+    }
+    case "stopped":
+      return stopRepeating(ctx, Number(first), second);
     case "snooze":
       return snooze(ctx, Number(first), second);
     case "done":
@@ -79,6 +88,14 @@ export async function handleButton(ctx: Context, data: string): Promise<string |
       return changeTask(ctx, action, Number(first), second);
   }
   return GONE;
+}
+
+async function stopRepeating(ctx: Context, taskId: number, place: string): Promise<string | void> {
+  const task = await getTask(ctx.db, taskId);
+  if (!task?.recurrenceId) return GONE;
+  if (!ctx.alreadyProcessed) await stopRecurrence(ctx.db, task.recurrenceId, { now: ctx.now, also: [ctx.mark()] });
+  await ctx.show(taskScreen((await getTask(ctx.db, taskId))!, ctx.now, { place }));
+  return "It won't repeat again.";
 }
 
 async function snooze(ctx: Context, id: number, choice: string): Promise<string | void> {

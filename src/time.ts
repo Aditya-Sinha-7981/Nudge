@@ -47,11 +47,16 @@ export function parseTime(text: string): string | null {
   return `${pad(hour)}:${pad(minute)}`;
 }
 
+/** "Thu" for a YYYY-MM-DD date. */
+export function formatWeekday(date: string): string {
+  return WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]!;
+}
+
 /** "Thu 17 Dec", with the year added when it is not the current one. */
 export function formatDate(date: string, now: number): string {
   const day = new Date(`${date}T00:00:00Z`);
   const year = date.slice(0, 4);
-  const text = `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+  const text = `${formatWeekday(date)} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
   return year === istDate(now).slice(0, 4) ? text : `${text} ${year}`;
 }
 

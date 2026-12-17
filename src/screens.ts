@@ -1,8 +1,9 @@
 import type { Context, Screen } from "./context";
 import { listCategories, listProjects, getProject } from "./projects";
+import type { Frequency } from "./recurrences";
 import { type Priority, type Task, type TaskView, listTasks } from "./tasks";
 import type { Button } from "./telegram";
-import { formatDate, formatDateTime, istDate } from "./time";
+import { formatDate, formatDateTime, formatWeekday, istDate } from "./time";
 
 export const PRIORITIES: Record<Priority, string> = { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
 
@@ -126,6 +127,19 @@ export interface TaskFields {
   remindAt: number | null;
   project: string;
   priority: Priority | null;
+  repeats: string;
+}
+
+/** "Every day", "Every Thu" or "Every month on day 31". `start` is the first occurrence. */
+export function describeRepeat(frequency: Frequency, start: string): string {
+  switch (frequency) {
+    case "daily":
+      return "Every day";
+    case "weekly":
+      return `Every ${formatWeekday(start)}`;
+    case "monthly":
+      return `Every month on day ${Number(start.slice(8))}`;
+  }
 }
 
 export function describeTask(task: TaskFields, now: number): string {
@@ -137,6 +151,7 @@ export function describeTask(task: TaskFields, now: number): string {
     `Reminder: ${task.remindAt === null ? "None" : formatDateTime(task.remindAt, now)}`,
     `Project: ${task.project}`,
     `Priority: ${task.priority ? PRIORITIES[task.priority] : "None"}`,
+    `Repeats: ${task.repeats}`,
   );
   return lines.join("\n");
 }
@@ -146,7 +161,9 @@ export function taskScreen(task: Task, now: number, { place, note }: { place?: s
   const status = open
     ? isOverdue(task, now) ? "Overdue" : "Open"
     : `${task.status === "completed" ? "Completed" : "Cancelled"} ${formatDateTime(task.closedAt!, now)}`;
-  const body = describeTask({ ...task, project: `${task.categoryName} / ${task.projectName}` }, now);
+  const repeating = task.frequency !== null && task.repeatEndedAt === null;
+  const repeats = repeating ? describeRepeat(task.frequency!, task.repeatStart!) : task.frequency ? "Stopped" : "No";
+  const body = describeTask({ ...task, project: `${task.categoryName} / ${task.projectName}`, repeats }, now);
 
   const from = place ? `:${place}` : "";
   const button = (text: string, action: string): Button => ({ text, callback_data: `${action}:${task.id}${from}` });
@@ -159,6 +176,7 @@ export function taskScreen(task: Task, now: number, { place, note }: { place?: s
             [button("Reschedule", "reschedule"), button("Cancel task", "cancel")],
           ]
         : [[button("Reopen", "reopen")]]),
+      ...(repeating ? [[button("Stop repeating", "stop")]] : []),
       [place ? { text: "‹ Back to list", callback_data: `list:${place}` } : TASKS, NEW_TASK],
     ],
   };
@@ -176,6 +194,17 @@ export function reminderScreen(task: { taskId: number; heading: string; descript
   };
 }
 
+export function stopScreen(task: Task, place?: string): Screen {
+  const suffix = `${task.id}${place ? `:${place}` : ""}`;
+  return {
+    text: `${task.heading}\n\nStop repeating this task? Existing tasks stay as they are. You can't turn it back on.`,
+    buttons: [
+      [{ text: "Stop repeating", callback_data: `stopped:${suffix}` }],
+      [{ text: "‹ Back", callback_data: `task:${suffix}` }],
+    ],
+  };
+}
+
 /** The choices behind the Edit and Reschedule buttons. */
 export function choicesScreen(task: Task, kind: "edit" | "reschedule", place?: string): Screen {
   const fields =
@@ -183,7 +212,7 @@ export function choicesScreen(task: Task, kind: "edit" | "reschedule", place?: s
       ? [["Heading", "heading"], ["Description", "description"], ["Project", "category"], ["Priority", "priority"]]
       : [["Due date", "due"], ["Reminder", "remind"]];
   return {
-    text: `${task.heading}\n\nWhat do you want to change?`,
+    text: `${task.heading}\n\nWhat do you want to change?${task.frequency ? " This affects only this occurrence." : ""}`,
     buttons: [
       ...fields.map(([text, step]) => [{ text: text!, callback_data: `go:${step}.${task.id}` }]),
       [{ text: "‹ Back", callback_data: `task:${task.id}${place ? `:${place}` : ""}` }],

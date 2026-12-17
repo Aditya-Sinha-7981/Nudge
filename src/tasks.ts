@@ -1,5 +1,6 @@
 import { INBOX_PROJECT_ID, getProject } from "./projects";
-import { istDate, isValidDate } from "./time";
+import { type Frequency, followingDate } from "./recurrences";
+import { istDate, istTime, isValidDate } from "./time";
 import { ValidationError, cleanDescription, cleanHeading } from "./validation";
 
 export type Priority = "low" | "medium" | "high" | "urgent";
@@ -19,6 +20,10 @@ export interface Task {
   projectName: string;
   categoryName: string;
   recurrenceId: number | null;
+  /** How the task repeats, or null. Kept after repeating is stopped. */
+  frequency: Frequency | null;
+  repeatStart: string | null;
+  repeatEndedAt: number | null;
   createdAt: number;
   updatedAt: number;
   closedAt: number | null;
@@ -33,6 +38,8 @@ export interface NewTask {
   dueDate?: string | null;
   remindAt?: number | null;
   projectId?: number | null;
+  /** Needs a due date, which becomes the first occurrence. Any reminder must be on that date. */
+  frequency?: Frequency | null;
 }
 
 export interface TaskEdit {
@@ -74,12 +81,14 @@ export const PAGE_SIZE = 10;
 const SELECT_TASK = `
   SELECT t.id, t.heading, t.description, t.priority, t.status, t.due_date AS dueDate,
          r.remind_at AS remindAt, t.project_id AS projectId, p.name AS projectName,
-         c.name AS categoryName, t.recurrence_id AS recurrenceId, t.created_at AS createdAt,
+         c.name AS categoryName, t.recurrence_id AS recurrenceId, s.frequency,
+         s.start_date AS repeatStart, s.ended_at AS repeatEndedAt, t.created_at AS createdAt,
          t.updated_at AS updatedAt, t.closed_at AS closedAt
   FROM tasks t
   JOIN projects p ON p.id = t.project_id
   JOIN categories c ON c.id = p.category_id
-  LEFT JOIN reminders r ON r.task_id = t.id AND r.status = 'pending'`;
+  LEFT JOIN reminders r ON r.task_id = t.id AND r.status = 'pending'
+  LEFT JOIN recurrences s ON s.id = t.recurrence_id`;
 
 const PRIORITY_ORDER =
   "CASE t.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END";
@@ -138,12 +147,31 @@ export async function createTask(
   checkDueDate(dueDate, now);
   checkReminder(remindAt, now);
   await checkProject(db, projectId);
+  const frequency = input.frequency ?? null;
+  if (frequency) checkRepeat(dueDate, remindAt);
 
-  const statements = [
+  const statements: D1PreparedStatement[] = [];
+  if (frequency) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO recurrences (project_id, heading, description, priority, frequency, start_date,
+                                    reminder_time, next_date, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          projectId, heading, description, input.priority ?? null, frequency, dueDate,
+          remindAt === null ? null : istTime(remindAt), followingDate(frequency, dueDate!, dueDate!), now,
+        ),
+    );
+  }
+  // The task must come straight after its recurrence, because it uses that row's ID.
+  statements.push(
     db
       .prepare(
-        `INSERT INTO tasks (create_key, project_id, heading, description, priority, due_date, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)`,
+        `INSERT INTO tasks (create_key, project_id, heading, description, priority, due_date, created_at, updated_at,
+                            recurrence_id, occurrence_date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7, ${frequency ? "last_insert_rowid(), ?6" : "NULL, NULL"})`,
       )
       .bind(input.createKey, projectId, heading, description, input.priority ?? null, dueDate, now),
     db
@@ -152,7 +180,7 @@ export async function createTask(
          SELECT id, 'created', ? FROM tasks WHERE create_key = ?`,
       )
       .bind(now, input.createKey),
-  ];
+  );
   if (remindAt !== null) {
     statements.push(
       db
@@ -383,6 +411,11 @@ function checkDueDate(dueDate: string | null, now: number): void {
 
 function checkReminder(remindAt: number | null, now: number): void {
   if (remindAt !== null && !(remindAt > now)) throw new ValidationError("reminder_past");
+}
+
+function checkRepeat(dueDate: string | null, remindAt: number | null): void {
+  if (dueDate === null) throw new ValidationError("repeat_needs_due_date");
+  if (remindAt !== null && istDate(remindAt) !== dueDate) throw new ValidationError("repeat_reminder_date");
 }
 
 async function checkProject(db: D1Database, id: number): Promise<void> {

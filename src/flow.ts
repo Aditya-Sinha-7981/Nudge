@@ -1,7 +1,8 @@
 import { calendar } from "./calendar";
 import type { Context, Screen } from "./context";
 import { createCategory, createProject, getProject, listCategories, listProjects } from "./projects";
-import { PRIORITIES, describeTask, notice, taskScreen } from "./screens";
+import type { Frequency } from "./recurrences";
+import { PRIORITIES, describeRepeat, describeTask, notice, taskScreen } from "./screens";
 import { type Answers, type Session, type Step, deleteSession, getSession, saveSession } from "./session";
 import { type Priority, createTask, editTask, findByCreateKey, getTask, rescheduleTask, snoozeTask } from "./tasks";
 import type { Button } from "./telegram";
@@ -24,9 +25,13 @@ const PROBLEMS: Record<ValidationCode, string> = {
   due_date_past: "That due date has passed. Choose another.",
   reminder_past: "That reminder time has passed. Choose another.",
   time_invalid: "I couldn't read that time.",
+  repeat_needs_due_date: "A repeating task needs a due date.",
+  repeat_reminder_date: "A repeating task's reminder must be on its due date.",
   project_not_found: "That project no longer exists.",
   category_not_found: "That category no longer exists.",
 };
+
+const FREQUENCIES: Record<Frequency, string> = { daily: "Daily", weekly: "Weekly", monthly: "Monthly" };
 
 const EDIT_STEPS: readonly string[] = ["heading", "description", "category", "priority", "due", "remind"];
 
@@ -132,15 +137,10 @@ async function attempt(ctx: Context, session: Session, answer: () => Promise<Mov
 }
 
 async function moveTo(ctx: Context, session: Session, step: Step, answers: Answers): Promise<void> {
-  const next: Session = {
-    ...session,
-    step,
-    data: {
-      ...session.data,
-      answers,
-      history: [...session.data.history, session.step],
-    },
-  };
+  // Repeat is a side step from the confirmation, so Back from there must not return to it.
+  const history =
+    session.step === "repeat" ? session.data.history.slice(0, -1) : [...session.data.history, session.step];
+  const next: Session = { ...session, step, data: { ...session.data, answers, history } };
   await ctx.db.batch([saveSession(ctx.db, next, ctx.now), ctx.mark()]);
   await ctx.show(await stepScreen(ctx, next));
 }
@@ -173,6 +173,7 @@ async function save(ctx: Context, session: Session): Promise<void> {
         dueDate: answers.dueDate,
         remindAt: answers.remindAt,
         projectId: answers.project?.id,
+        frequency: answers.frequency,
       },
       { now: ctx.now, also: [deleteSession(ctx.db, session.flowKey), ctx.mark()] },
     );
@@ -278,6 +279,16 @@ async function answerWithButton(ctx: Context, session: Session, action: string, 
       return after(session, "priority", { ...answers, priority: null });
     case "priority:set":
       return value in PRIORITIES ? after(session, "priority", { ...answers, priority: value as Priority }) : null;
+
+    case "confirm:repeat":
+      checkCanRepeat(answers);
+      return { answers, next: "repeat" };
+    case "repeat:none":
+      return { answers: { ...answers, frequency: undefined }, next: "confirm" };
+    case "repeat:set":
+      return Object.hasOwn(FREQUENCIES, value)
+        ? { answers: { ...answers, frequency: value as Frequency }, next: "confirm" }
+        : null;
   }
   return null;
 }
@@ -325,11 +336,21 @@ function after(
   answers: Answers,
 ): Move {
   if (session.flow !== "create") return { answers, next: "done" };
-  if (session.data.fixingDates && answered === "remind") return { answers, next: "confirm" };
+  // Going back can change the dates so that the task can no longer repeat. The confirmation shows it.
+  if (answers.frequency && !canRepeat(answers)) answers = { ...answers, frequency: undefined };
   const order = {
     due: "remind", remind: "heading", heading: "description", description: "category", project: "priority", priority: "confirm",
   } as const;
-  return { answers, next: order[answered] };
+  return { answers, next: session.data.fixingDates && answered === "remind" ? "confirm" : order[answered] };
+}
+
+function canRepeat({ dueDate, remindAt }: Answers): boolean {
+  return Boolean(dueDate) && (remindAt == null || istDate(remindAt) === dueDate);
+}
+
+function checkCanRepeat(answers: Answers): void {
+  if (!answers.dueDate) throw new ValidationError("repeat_needs_due_date");
+  if (!canRepeat(answers)) throw new ValidationError("repeat_reminder_date");
 }
 
 // ---------- Screens ----------
@@ -426,6 +447,14 @@ async function question(ctx: Context, session: Session, month?: string): Promise
           [button(session.flow === "create" ? "Skip" : "No priority", "skip")],
         ],
       };
+    case "repeat":
+      return {
+        text: `How often does it repeat?\n\nThe first one is ${formatDate(answers.dueDate!, now)}.`,
+        buttons: [
+          Object.entries(FREQUENCIES).map(([value, text]) => button(text, "set", value)),
+          [button("Doesn't repeat", "none")],
+        ],
+      };
     case "confirm": {
       const fields = {
         heading: answers.heading!,
@@ -434,10 +463,11 @@ async function question(ctx: Context, session: Session, month?: string): Promise
         remindAt: answers.remindAt ?? null,
         project: answers.project ? `${answers.category!.name} / ${answers.project.name}` : "General / Inbox",
         priority: answers.priority ?? null,
+        repeats: answers.frequency ? describeRepeat(answers.frequency, answers.dueDate!) : "No",
       };
       return {
         text: `Save this task?\n\n${describeTask(fields, now)}`,
-        buttons: [[button("Save", "save")]],
+        buttons: [[button("Save", "save"), button("Repeat", "repeat")]],
       };
     }
   }

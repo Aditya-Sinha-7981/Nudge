@@ -10,7 +10,7 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 |---|---|---|---|---|
 | 1 | [Foundation](01-foundation.md) | `feat/foundation` | A deployed bot that answers only you | Deployed |
 | 2 | [Tasks](02-tasks.md) | `feat/task-core`, then `feat/task-telegram` | Guided task creation, projects, editing and history | Deployed; some checks postponed |
-| 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Not started |
+| 3 | [Recurring tasks](03-recurring-tasks.md) | `feat/recurring-tasks` | Daily, weekly and monthly occurrences | Code complete; not deployed |
 | 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Code complete; not deployed |
 | 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Not started |
 | 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Not started |

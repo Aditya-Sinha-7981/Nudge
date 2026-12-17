@@ -1,3 +1,4 @@
+import type { Frequency } from "./recurrences";
 import type { Priority } from "./tasks";
 
 export type Flow = "create" | "edit" | "snooze";
@@ -15,6 +16,7 @@ export type Step =
   | "project"
   | "project_name"
   | "priority"
+  | "repeat"
   | "confirm";
 
 /** Answers so far. A missing field has not been answered; null means "none" was chosen. */
@@ -28,6 +30,7 @@ export interface Answers {
   /** Null means Inbox. */
   project?: { id: number; name: string } | null;
   priority?: Priority | null;
+  frequency?: Frequency;
 }
 
 export interface SessionData {
