@@ -145,3 +145,13 @@ Restoring a backup and replacing your secrets are explained in [README.md](READM
 ## What it can't do
 
 Understand dates written in a sentence, record meetings, repeat on custom schedules such as every two weeks, rename or delete categories and projects, or save photos and files.
+
+## Seeing all tasks in a browser
+
+Send `/dashboard` in Telegram. Open the link it sends, then tap **Open my tasks**.
+
+- The link works once, within 10 minutes. After that, the browser stays signed in for 30 days, so bookmark the page. Send `/dashboard` again when it signs you out.
+- The counts at the top filter the table when you tap them. Tap again to show everything.
+- Click a column heading to sort by it, and click a task to see its description and history.
+- The page is view-only. Add and change tasks in Telegram, then tap **Refresh**.
+- **Sign out** ends the session in that browser. Use it on a computer that isn't yours.

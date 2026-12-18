@@ -59,7 +59,7 @@ export class Telegram {
   constructor(private readonly token: string) {}
 
   sendMessage(chatId: number, text: string, buttons?: Button[][]): Promise<TelegramMessage> {
-    return this.call("sendMessage", { chat_id: chatId, text, ...keyboard(buttons) });
+    return this.call("sendMessage", { chat_id: chatId, text, ...NO_PREVIEW, ...keyboard(buttons) });
   }
 
   /** Leaving out `buttons` removes any the message had. */
@@ -73,6 +73,7 @@ export class Telegram {
       chat_id: chatId,
       message_id: messageId,
       text,
+      ...NO_PREVIEW,
       ...keyboard(buttons),
     });
   }
@@ -109,6 +110,9 @@ export class Telegram {
     return body.result as T;
   }
 }
+
+/** Telegram would otherwise fetch links in task text, and could use up a sign-in link. */
+const NO_PREVIEW = { link_preview_options: { is_disabled: true } };
 
 function keyboard(buttons?: Button[][]) {
   return buttons && { reply_markup: { inline_keyboard: buttons } };
