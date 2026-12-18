@@ -20,6 +20,8 @@ export class Context {
     readonly alreadyProcessed: boolean,
     /** The message whose button was tapped, or the one the user typed. */
     private readonly messages: { tapped?: number; typed?: number },
+    /** Where this Worker is served, for links to the browser view. */
+    readonly origin = "",
   ) {
     this.marked = alreadyProcessed;
   }

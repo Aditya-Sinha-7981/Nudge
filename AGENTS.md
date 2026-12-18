@@ -20,7 +20,7 @@ These apply to every feature, without exception.
 - Update the step's status in `plan/README.md` on its feature branch.
 - Ask before deploying, changing the remote database, or changing the live webhook.
 - Do not add features that are not in the plan.
-- Out of scope until the user asks: meeting recording, transcription, Mac or browser interfaces, a NotchNook widget, natural-language date parsing, LLM calls, multiple users.
+- Out of scope until the user asks: meeting recording, transcription, a Mac app, browser task editing, a NotchNook widget, natural-language date parsing, LLM calls, multiple users.
 
 ## Stack
 

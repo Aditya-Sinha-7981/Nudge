@@ -20,7 +20,7 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
   if (!isAllowed(update, env.ALLOWED_USER_ID)) return new Response("OK");
 
   try {
-    await handleUpdate(update, env);
+    await handleUpdate(update, env, new URL(request.url).origin);
   } catch (error) {
     if (!(error instanceof TelegramError)) throw error;
     console.error("telegram_error", {
@@ -34,12 +34,12 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
   return new Response("OK");
 }
 
-async function handleUpdate(update: TelegramUpdate, env: Env): Promise<void> {
+async function handleUpdate(update: TelegramUpdate, env: Env, origin: string): Promise<void> {
   const telegram = new Telegram(env.BOT_TOKEN);
   const { message, callback_query: query } = update;
   const alreadyProcessed = await isProcessed(env.DB, update.update_id);
   const context = (chatId: number, messages: { tapped?: number; typed?: number }) =>
-    new Context(env.DB, telegram, chatId, update.update_id, Date.now(), alreadyProcessed, messages);
+    new Context(env.DB, telegram, chatId, update.update_id, Date.now(), alreadyProcessed, messages, origin);
 
   if (message) {
     const ctx = context(message.chat.id, { typed: message.message_id });

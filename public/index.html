@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nudge</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Nudge</h1>
+    <span id="updated"></span>
+    <button id="refresh" type="button">Refresh</button>
+    <form method="post" action="/logout"><button type="submit">Sign out</button></form>
+  </header>
+
+  <main>
+    <p id="message" hidden></p>
+
+    <section id="summary" aria-label="Open tasks"></section>
+
+    <section id="filters" aria-label="Filters">
+      <input id="search" type="search" placeholder="Search tasks" aria-label="Search tasks">
+      <select id="status" aria-label="Status">
+        <option value="open">Open</option>
+        <option value="closed">Closed</option>
+        <option value="all">All</option>
+      </select>
+      <select id="project" aria-label="Project"><option value="">All projects</option></select>
+      <select id="priority" aria-label="Priority">
+        <option value="">Any priority</option>
+        <option value="urgent">Urgent</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+        <option value="none">No priority</option>
+      </select>
+      <span id="count"></span>
+    </section>
+
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-sort="heading">Task</th>
+            <th data-sort="project">Project</th>
+            <th data-sort="dueDate">Due</th>
+            <th data-sort="remindAt">Reminder</th>
+            <th data-sort="priority">Priority</th>
+            <th data-sort="repeats">Repeats</th>
+            <th data-sort="status">Status</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

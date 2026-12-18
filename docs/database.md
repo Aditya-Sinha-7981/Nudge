@@ -10,7 +10,7 @@ categories --< projects --< tasks --< reminders
                    |          +----< task_events
                    +--< recurrences --< tasks (one per occurrence)
 
-digest_runs, telegram_session, processed_updates, app_state   (supporting tables)
+digest_runs, telegram_session, processed_updates, app_state, web_tokens   (supporting tables)
 ```
 
 ## Schema
@@ -131,9 +131,18 @@ CREATE TABLE app_state (
   value      TEXT NOT NULL,
   updated_at INTEGER NOT NULL
 );
+
+-- Sign-in for the browser view. Only SHA-256 hashes of the tokens are stored.
+-- A link is used up in the same batch that creates its session.
+CREATE TABLE web_tokens (
+  hash       TEXT PRIMARY KEY,
+  kind       TEXT NOT NULL CHECK (kind IN ('link', 'session')),
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
 ```
 
-Each migration adds only the tables its step needs: step 1 `processed_updates`; step 2 everything else except `digest_runs` (step 5) and `app_state` (step 6). `recurrences` exists from step 2 because `tasks` refers to it.
+Each migration adds only the tables its step needs: step 1 `processed_updates`; step 2 everything else except `digest_runs` (step 5) and `app_state` (step 6). `web_tokens` arrives with step 7. `recurrences` exists from step 2 because `tasks` refers to it.
 
 ## Rules
 

@@ -131,6 +131,30 @@ function viewQuery(view: TaskView, today: string): { where: string; order: strin
   }
 }
 
+/** The most tasks the browser view loads. */
+export const ALL_TASKS_LIMIT = 2000;
+
+/** Every task, newest first, for the browser view. */
+export async function listAllTasks(db: D1Database): Promise<Task[]> {
+  const { results } = await db.prepare(`${SELECT_TASK} ORDER BY t.id DESC LIMIT ?`).bind(ALL_TASKS_LIMIT).all<Task>();
+  return results;
+}
+
+export interface TaskEvent {
+  type: string;
+  /** Old and new values, by field. */
+  details: Record<string, { from: unknown; to: unknown }> | null;
+  createdAt: number;
+}
+
+export async function getTaskEvents(db: D1Database, taskId: number): Promise<TaskEvent[]> {
+  const { results } = await db
+    .prepare("SELECT type, details, created_at AS createdAt FROM task_events WHERE task_id = ? ORDER BY created_at, id")
+    .bind(taskId)
+    .all<{ type: string; details: string | null; createdAt: number }>();
+  return results.map((event) => ({ ...event, details: event.details ? JSON.parse(event.details) : null }));
+}
+
 export async function createTask(
   db: D1Database,
   input: NewTask,

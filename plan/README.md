@@ -14,6 +14,7 @@ The [original conversation](../docs/free_cross-platform_task_reminder_app.md) is
 | 4 | [Reminders](04-reminders.md) | `feat/reminders` | One notification at the chosen time, with snooze | Deployed; phone check pending |
 | 5 | [Daily digests](05-daily-digest.md) | `feat/daily-digest` | Unfinished tasks, four times a day | Deployed; two-day check pending |
 | 6 | [Reliability](06-reliability.md) | `feat/reliability` | Backup, restore, failure checks, one-week trial | Deployed; one-week trial pending |
+| 7 | [Browser view](07-browser-view.md) | `feat/dashboard` | A read-only table of all tasks in a browser | Code complete; not deployed |
 
 Step 4 is built before step 3.
 
@@ -36,7 +37,7 @@ Each branch starts from `main` after you have merged the previous one.
 | Topic | Decision |
 |---|---|
 | Users | One. No accounts, workspaces or permissions |
-| Interface | Telegram now. The core task model also supports later Mac and browser interfaces |
+| Interface | Telegram for everything, plus a read-only browser view. The core task model also supports a later Mac app |
 | Task creation | Guided, button-driven flow. Plain text alone never creates a task |
 | Date entry | Buttons and fixed formats. No natural-language parsing |
 | Organisation | Category → Project → Task, with optional Low, Medium, High or Urgent priority. Tasks with no project selected go to `Inbox` |
@@ -88,4 +89,4 @@ Read from Cloudflare's docs on 2026-12-16.
 
 ## Not planned
 
-Natural-language dates, LLM calls, meeting recording, Mac and browser interfaces, a NotchNook widget and multiple users.
+Natural-language dates, LLM calls, meeting recording, a Mac app, editing tasks in the browser, a NotchNook widget and multiple users.

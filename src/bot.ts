@@ -7,6 +7,7 @@ import { HELP, MENU, categoriesScreen, choicesScreen, listScreen, notice, parseP
 import { getSession } from "./session";
 import { cancelTask, completeTask, getTask, reopenTask } from "./tasks";
 import { addDays, istDate, istToEpoch } from "./time";
+import { createLoginLink } from "./web";
 
 const GONE = "This is no longer active.";
 
@@ -29,6 +30,12 @@ export async function handleMessage(ctx: Context, text: string | undefined): Pro
     case "status":
       if (ctx.alreadyProcessed) return;
       return ctx.show(statusScreen(await getHealth(ctx.db, ctx.now), ctx.now));
+    case "dashboard": {
+      // Not marked as processed until it is sent, so a lost reply sends a fresh link.
+      if (ctx.alreadyProcessed) return;
+      const link = await createLoginLink(ctx.db, ctx.origin, ctx.now);
+      return ctx.show(notice(`Your tasks in the browser:\n${link}\n\nThe link works once, within 10 minutes. The browser stays signed in for 30 days.`));
+    }
     case "new":
       await startFlow(ctx, "new");
       return;

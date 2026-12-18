@@ -3,6 +3,8 @@
   "name": "nudge",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // The browser view. Public files only: the data comes from /api, which needs a sign-in.
+  "assets": { "directory": "public" },
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true },
   "secrets": { "required": ["BOT_TOKEN", "WEBHOOK_SECRET", "ALLOWED_USER_ID"] },

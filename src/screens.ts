@@ -13,7 +13,7 @@ export const NEW_TASK: Button = { text: "New task", callback_data: "go:new" };
 export const TASKS: Button = { text: "Tasks", callback_data: "menu" };
 
 export const HELP: Screen = {
-  text: "Nudge keeps track of your tasks.\n\n/new adds a task\n/tasks shows your tasks\n/status shows whether reminders are working",
+  text: "Nudge keeps track of your tasks.\n\n/new adds a task\n/tasks shows your tasks\n/status shows whether reminders are working\n/dashboard opens your tasks in a browser",
   buttons: [[NEW_TASK, TASKS]],
 };
 
